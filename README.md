@@ -37,6 +37,8 @@ cd butterfall
 
 ### macOS app
 
+For a step-by-step walkthrough, see [Run Butterfall on your Mac](docs/mac-setup.md).
+
 Apple silicon, macOS 14+, Swift 6 Command Line Tools (`xcode-select --install`):
 
 ```sh
