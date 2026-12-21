@@ -70,4 +70,4 @@ Live provider adapters and streaming behavior have fixture coverage. Real microp
 
 ## Publishing
 
-The project is prepared as a source distribution with an independent Butterfall identity and release workflows. The connected GitHub token rejected `CreateRepository`; the browser fallback could not start. The repository and prebuilt installers therefore have not been published. An empty `the6amboy-tech/butterfall` repository is needed before this checkout can be pushed.
+The source repository is `https://github.com/the6amboy-tech/butterfall`. This is a source distribution with an independent Butterfall identity and release workflows. Prebuilt Butterfall installers have not been published; use the source-build instructions in README.md.
