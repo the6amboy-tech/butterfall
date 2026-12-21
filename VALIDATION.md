@@ -70,4 +70,4 @@ Live provider adapters and streaming behavior have fixture coverage. Real microp
 
 ## Publishing
 
-The source repository is `https://github.com/the6amboy-tech/butterfall`. This is a source distribution with an independent Butterfall identity and release workflows. Prebuilt Butterfall installers have not been published; use the source-build instructions in README.md.
+The destination repository exists at `https://github.com/the6amboy-tech/butterfall`, but uploading this checkout was denied with HTTP 403 by both Git HTTPS and GitHub's contents API. This session could not verify a Codex connector installation with write access. The source ZIP and Git bundle remain available from the chat; the ZIP can be built on a Mac without cloning the empty destination. Prebuilt Butterfall installers have not been published. See `docs/mac-setup.md` for installation and first-run instructions.
