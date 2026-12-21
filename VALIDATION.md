@@ -14,6 +14,32 @@ Validation date: 2026-12-21. Environment: Linux x86_64, Python 3.12.14, Rust 1.9
 - Mac manifest checks verified the app name, executable, bundle ID, version, minimum OS, module paths and icon. The ICNS and Windows ICO assets decode successfully.
 - A text and path audit found the previous product name only in the legally required original copyright notice in LICENSE.
 
+## Final regression results
+
+The final Python checks were run in three groups after the branding fixtures were corrected:
+
+| Check | Result |
+|---|---|
+| Python suite excluding the two parity fixture modules | 5,190 passed, 49 skipped |
+| Python safety parity fixture module | 7 passed |
+| Python parser/stream/event parity fixture module | 9 passed |
+| Python total | **5,206 passed, 49 skipped** |
+| Rust workspace excluding the gate crate | 288 passed |
+| Rust gate unit tests | 35 passed |
+| Rust gate parity | 13 passed, including the corrected text-normalization case rerun |
+| Rust adversarial/backtrack checks | 1 passed; 1 release-only timing check ignored in debug |
+| Real Linux desktop end-to-end check | 1 passed |
+
+Python reproduction:
+
+```sh
+python -m pytest -p no:cacheprovider --ignore=tests/test_gate_parity_fixture.py --ignore=tests/test_lines_parity_fixture.py
+python -m pytest -p no:cacheprovider tests/test_gate_parity_fixture.py
+python -m pytest -p no:cacheprovider tests/test_lines_parity_fixture.py
+```
+
+The 49 Python skips include platform-specific cases and tests requiring resources absent from this source distribution. The Mac/Windows execution limits below still apply. The Rust gate's other 12 parity cases passed in the initial sweep; its two stale branding normalization strings were corrected and the affected case passed on rerun. No safety rule was relaxed to obtain these results.
+
 ## Pipeline latency
 
 Command:
