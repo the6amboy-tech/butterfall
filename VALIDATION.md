@@ -1,0 +1,47 @@
+# Butterfall validation
+
+Validation date: 2026-12-21. Environment: Linux x86_64, Python 3.12.14, Rust 1.98.1.
+
+## What was checked
+
+- The optimized Linux native client builds with the committed Cargo.lock.
+- A release-binary smoke test connected to the real Python brain through a loopback WebSocket, used a simulated desktop, and received five successful dry-run action acknowledgements.
+- The Linux end-to-end test passed against two actual GTK fixture windows in an isolated Xvfb display with a private D-Bus session. It exercises X11 capture, AT-SPI accessibility, input injection, privacy boundaries and the Python brain.
+- 79 focused voice, duplex Live, stale-audio, stop-before-send and frame-count tests passed.
+- Python/Rust safety and parser parity fixtures were updated for the new name, including owner-proof interoperability vectors, text split across streaming chunks, and the existing 20-unit Unicode injection batch limit. Confirmations and action safety policies remain enabled.
+- Ruff lint and formatting, cargo fmt, and Clippy with warnings treated as errors passed. Pinned dependency checks and `pip check` passed. Fifteen shell scripts passed syntax checks.
+- The documentation page was checked in headless Chromium at desktop (1440 px) and mobile (390 px) widths: no script errors, missing images or horizontal overflow. The preview server also responded on the machine's non-loopback address.
+- Mac manifest checks verified the app name, executable, bundle ID, version, minimum OS, module paths and icon. The ICNS and Windows ICO assets decode successfully.
+- A text and path audit found the previous product name only in the legally required original copyright notice in LICENSE.
+
+## Pipeline latency
+
+Command:
+
+```sh
+.venv/bin/python scripts/bench_speed.py --runs 3 --scenario all --label butterfall-linux-pipeline
+```
+
+Fifteen of fifteen fixture runs completed successfully, three per scenario. This uses the real wire protocol, session loop and action gate, with simulated speech recognition, planner, decision model and desktop. The injected model first-token latency was 1,200 ms, speech recognition 300 ms and decisions 400 ms, with 15% seeded jitter. Times below are measured from the end of speech and include roughly 500 ms of endpoint detection.
+
+| Scenario | First feedback p50 | First action p50 | Completion p50 | Success |
+|---|---:|---:|---:|---:|
+| Search | 795 ms | 2,013 ms | 2,990 ms | 3/3 |
+| Answer | 812 ms | — | 2,349 ms | 3/3 |
+| Scroll | 855 ms | 875 ms | 927 ms | 3/3 |
+| Find | 837 ms | 1,972 ms | 3,876 ms | 3/3 |
+| Click | 763 ms | 2,429 ms | 2,975 ms | 3/3 |
+
+The scroll path needed no planner call and sent no model frames. The answer's median first written answer was 1,905 ms. These figures validate the pipeline under the stated conditions; they do not measure real-model accuracy or a user's computer.
+
+BENCHMARKS.md and model-pick scores are inherited baseline recordings. Their generator labels them accordingly. Rerun the harness with your own models and applications before making speed or accuracy claims.
+
+## Platform and model limits
+
+The full macOS interface targets Apple silicon and macOS 14+. This Linux environment cannot build or run Apple frameworks. The macOS Swift build/test and installer checks are present in `.github/workflows/ci.yml`; they have not been run on GitHub for this new repository. No Mac DMG has been built, signed or notarized for this distribution. Windows native execution and MSI installation were not exercised on a Windows machine here. Windows and Linux remain previews; the optional PipeWire/Wayland capture feature was not built in this session.
+
+Live provider adapters and streaming behavior have fixture coverage. Real microphone audio, hosted model responses, model account access and OpenAI Realtime's live API were not exercised here. Real use requires your model credentials and OS permissions. Accuracy and end-to-end latency depend on the model, application, network and hardware.
+
+## Publishing
+
+The project is prepared as a source distribution with an independent Butterfall identity and release workflows. The connected GitHub token rejected `CreateRepository`; the browser fallback could not start. The repository and prebuilt installers therefore have not been published. An empty `the6amboy-tech/butterfall` repository is needed before this checkout can be pushed.

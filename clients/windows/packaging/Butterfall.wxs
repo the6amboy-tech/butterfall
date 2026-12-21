@@ -1,0 +1,78 @@
+<!--
+  Butterfall for Windows: the client binary and the bundled brain (python.org's
+  signed embeddable CPython with the brain and its pinned dependencies). WiX
+  Toolset 5 and its UI extension, built by build-msi.ps1, which stages the
+  files and passes the three variables below.
+  Per-machine install into Program Files; bin\ goes on PATH. A Start menu
+  entry "Butterfall" runs butterfall.cmd, which starts the brain and asks for
+  tasks. The installer shows the license, progress, and a last page that says
+  where Butterfall went and how to start it. Apps and features lists it.
+
+  Built on the public msi job, which also installs it, checks the Start menu
+  entry and the Apps and features entry, and removes it (check-msi.ps1).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package
+      Name="Butterfall"
+      Manufacturer="Butterfall"
+      Version="$(var.Version)"
+      UpgradeCode="961B9232-FCF6-5D73-ACBF-EEB0C484F33B"
+      Scope="perMachine"
+      Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Butterfall is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Apps and features: links. No Modify button (there is one feature):
+         WixUI_Minimal below sets ARPNOMODIFY itself, and setting it here too
+         fails the build (WIX0091, duplicate property). -->
+    <Icon Id="ButterfallIcon" SourceFile="$(var.StageDir)\Butterfall.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ButterfallIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/the6amboy-tech/butterfall" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/the6amboy-tech/butterfall/issues" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Butterfall" />
+    </StandardDirectory>
+
+    <!-- Everything build-msi.ps1 staged: bin\, brain\, butterfall.cmd, butterfall-brain.cmd, LICENSE.txt. -->
+    <ComponentGroup Id="Staged" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="DD994DC8-F358-5B3F-BC76-51B00F7732F4">
+      <Environment Id="ButterfallPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+    </Component>
+
+    <!-- The Start menu entry, for all users (ProgramMenuFolder is the common
+         Start menu in a per-machine install). cmd.exe runs the launcher, so
+         no new program ships for it. A shortcut's component needs a registry
+         key path under HKCU (ICE43), as in WiX's own Start menu example. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuEntry" Guid="413A6959-DF31-5063-8903-DB39161CF70A">
+        <Shortcut Id="ButterfallStart"
+                  Name="Butterfall"
+                  Icon="ButterfallIcon"
+                  Description="Start the Butterfall brain and give it tasks"
+                  Target="[INSTALLFOLDER]butterfall.cmd"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\Butterfall" Name="StartMenuEntry" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Butterfall" Level="1">
+      <ComponentGroupRef Id="Staged" />
+      <ComponentRef Id="PathEntry" />
+      <ComponentRef Id="StartMenuEntry" />
+    </Feature>
+
+    <!-- License, progress and a last page. The last page names the folder,
+         set at run time so [INSTALLFOLDER] is the real one. -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+                 Value="Butterfall is installed in [INSTALLFOLDER]. Start it from the Start menu: Butterfall."
+                 After="CostFinalize"
+                 Sequence="ui" />
+  </Package>
+</Wix>
