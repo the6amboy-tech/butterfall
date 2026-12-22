@@ -68,6 +68,19 @@ The full macOS interface targets Apple silicon and macOS 14+. This Linux environ
 
 Live provider adapters and streaming behavior have fixture coverage. Real microphone audio, hosted model responses, model account access and OpenAI Realtime's live API were not exercised here. Real use requires your model credentials and OS permissions. Accuracy and end-to-end latency depend on the model, application, network and hardware.
 
+## Local Mac verification (2026-12-21)
+
+The prepared checkout was subsequently built on an Apple silicon Mac with Swift 6.3.2 Command Line Tools and Python 3.12.14.
+
+- `make app` completed, producing Butterfall.app, FixtureApp.app and butterfall-client. The build used this Mac's existing Apple Development signing identity. Signature verification with `codesign --verify --deep --strict` and Info.plist validation passed.
+- Butterfall.app was installed in `/Applications` and its first-run interface was opened.
+- `make test-swift`: **702 tests passed in 74 suites**.
+- Focused Python checks for app providers, app status, accounts, account timeouts and protocol specifications: **65 passed**. `pip check` found no broken requirements. A full local Python run was interrupted before completion and is not counted as a pass; the Linux regression results above remain separate.
+- The installed app's `--self-test` passed. It started the real Python brain, verified the disclosure gate and completed five scripted dry-run steps using simulated frames. This is not a hosted-model accuracy test.
+- Screen Recording, Accessibility and Microphone were verified enabled in macOS System Settings. After restarting the installed app, its readiness report recorded all three as available and screen frames as seen.
+
+The local installation selected the existing ChatGPT plan sign-in through Codex. A completed hosted-model request and real microphone transcription have not been verified. No DMG, notarization or published binary release was produced. The source build retains its Python environment in the checkout; keep that folder in place.
+
 ## Publishing
 
-The destination repository exists at `https://github.com/the6amboy-tech/butterfall`, but uploading this checkout was denied with HTTP 403 by both Git HTTPS and GitHub's contents API. This session could not verify a Codex connector installation with write access. The source ZIP and Git bundle remain available from the chat; the ZIP can be built on a Mac without cloning the empty destination. Prebuilt Butterfall installers have not been published. See `docs/mac-setup.md` for installation and first-run instructions.
+The prepared `main` branch, including commit `812f7fb2e823e8e2b1432c56e254a4d28eaa62bb`, was successfully published to `https://github.com/the6amboy-tech/butterfall` using the local Mac's GitHub CLI authorization after workflow access was approved. The remote head and README blob were verified against the local checkout. The earlier Cloud HTTP 403 failures did not apply to this Mac's authorization. Prebuilt installers have not been published. See `docs/mac-setup.md` for installation and first-run instructions.
