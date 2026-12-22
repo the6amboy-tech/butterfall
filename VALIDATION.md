@@ -79,7 +79,7 @@ The prepared checkout was subsequently built on an Apple silicon Mac with Swift 
 - The installed app's `--self-test` passed. It started the real Python brain, verified the disclosure gate and completed five scripted dry-run steps using simulated frames. This is not a hosted-model accuracy test.
 - Screen Recording, Accessibility and Microphone were verified enabled in macOS System Settings. After restarting the installed app, its readiness report recorded all three as available and screen frames as seen.
 
-The local installation selected the existing ChatGPT plan sign-in through Codex. A completed hosted-model request and real microphone transcription have not been verified. No DMG, notarization or published binary release was produced. The source build retains its Python environment in the checkout; keep that folder in place.
+The local installation selected the existing ChatGPT plan sign-in through Codex. On 2026-12-22, an observation-only request completed through that real hosted provider in Dry-run: Butterfall described the visible window and returned a successful completion without clicking or typing. The task history recorded both the answer and completion as successful. This verifies one live screen-description request, not general accuracy or performance. Real microphone transcription remains unverified; cloud transcription needs an API key, or the user can select an optional local speech model in Settings > Voice. No DMG, notarization or published binary release was produced. The source build retains its Python environment in the checkout; keep that folder in place.
 
 ## Publishing
 
