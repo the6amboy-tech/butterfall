@@ -319,7 +319,7 @@ struct SettingsView: View {
     var shortcuts: some View {
         Form {
             Section(header: FormHeader("Keys")) {
-                LabeledContent("Push to talk (hold)") {
+                LabeledContent(state.handsFreeEnabled ? "Talk (press to toggle; Esc stops)" : "Push to talk (hold)") {
                     ShortcutRecorder(current: state.companion.talk, others: [state.companion.stop, state.companion.open],
                                      clearable: false) { s in
                         if let s { state.companion.talk = s }
@@ -387,6 +387,11 @@ struct SettingsView: View {
                     ForEach(BrainLaunch.Voice.languages, id: \.code) { Text($0.name).tag($0.code) }
                 }
                 Text("The language you speak. It goes to speech to text and tells the model how to read your request. Applies to the brain Butterfall starts.")
+                    .font(T.callout).foregroundStyle(P.ink2)
+            }
+            Section(header: FormHeader("Hands-free conversation")) {
+                Toggle("Press talk shortcut to keep listening", isOn: $state.handsFreeEnabled)
+                Text("Uses the downloaded local speech model. Pause between requests; speak again while Butterfall works. Escape stops listening and the task. Answers stay written while the microphone is on to avoid feedback. Listening never starts automatically at launch.")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
             SpeechRecognitionSection(state: state)

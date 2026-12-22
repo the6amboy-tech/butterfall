@@ -51,3 +51,7 @@ After checking the dry run, choose Background or explicitly allow Drive mode for
 Run `make doctor` from the Butterfall folder. If the app cannot find its brain, rerun `make app`, then reopen the app. If a shortcut is unavailable, type into Butterfall or change the shortcut in its settings. Copy the exact error when asking for help.
 
 The Mac app has not been executed in the Linux build workspace. See [validation results](../VALIDATION.md) for the checks performed and the remaining platform and model limitations.
+
+## Hands-free voice
+
+Select a downloaded model under Settings > Voice, then enable **Press talk shortcut to keep listening**. Press the configured talk shortcut once, speak a request, and pause. The microphone stays open for your next request while Butterfall works. **Escape once stops listening and the task**. Pressing the talk shortcut again also switches listening off. A connection loss closes the microphone; it does not silently resume after restarting the app. Keep confirmations enabled and begin in Dry-run. Spoken replies stay silent while hands-free listening is active to prevent feedback.

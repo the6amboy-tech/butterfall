@@ -93,6 +93,8 @@ public struct GuideMark: Equatable, Sendable {
 
 /// What the UI (or butterfall-client) hears about. All callbacks run on the main queue.
 public struct SessionEvents {
+    public var escape: () -> Void = {}
+    public var stopped: () -> Void = {}
     public var log: (String) -> Void = { _ in }
     public var connected: (SessionCreated) -> Void = { _ in }
     public var disconnected: (String) -> Void = { _ in }
@@ -124,6 +126,7 @@ public final class ClientSession {
     /// in Settings silences the session that is already open.
     public var speakLive: Bool { didSet { if oldValue, !speakLive { voice.flush() } } }
     public var events = SessionEvents()
+    public var canObserveEscape: Bool { tap != nil }
     public let clock = SessionClock()
     public let executor: Executor
     public let connection: BrainConnection
@@ -292,7 +295,7 @@ public final class ClientSession {
                 DispatchQueue.main.async { self?.userInput(d) }
             }
             t.onEscape = { [weak self] in
-                DispatchQueue.main.async { self?.escapePressed() }
+                DispatchQueue.main.async { self?.events.escape(); self?.escapePressed() }
             }
             if !t.start() {
                 if config.mode == .drive {
@@ -1350,6 +1353,7 @@ public final class ClientSession {
         case .ignore: return
         case .interrupt: halt(nack: .userInput)
         case .killAll:
+            events.stopped()
             halt(nack: .escape)
             stopped = true
             overlay?.model.set(state: .paused, text: "Stopped")
@@ -1357,6 +1361,7 @@ public final class ClientSession {
     }
 
     public func userStop() {
+        events.stopped()
         stopped = true
         halt(nack: .escape)
     }

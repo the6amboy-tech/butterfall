@@ -102,6 +102,12 @@ Set `GEMINI_API_KEY` or `OPENAI_API_KEY`, or enter the key in the app. Live stre
 
 For push-to-talk without streaming audio to a cloud provider, select local speech in Settings > Voice. The optional `local-stt` extra supports on-device speech; `--stt whisper-local` can use a separate loopback Whisper server. Setup and language choices are in the [speech reference](docs/reference.md#voice-that-stays-on-your-mac). Recognized text and screen content still go to your selected planner. Local-only speech disables continuous cloud Live mode.
 
+### Hands-free local listening
+
+In **Settings > Voice**, download and select a local speech model, then enable **Press talk shortcut to keep listening**. Press your talk shortcut once to open the microphone; releasing the keys leaves it on. Pause briefly between requests. You can speak another request while Butterfall works, using the same selected planner and action mode. The command box labels this **Hands-free local**.
+
+Press **Escape once** to close the microphone and stop the task, or press the talk shortcut again to close the microphone. Listening also ends if the connection or microphone fails and never starts automatically at launch. The microphone indicator stays visible while listening. Spoken replies are temporarily silent to avoid feedback; written answers remain available. Local speech becomes text on your Mac, and that text and the permitted screen context go to your selected planner. This mode works with the existing ChatGPT/Codex sign-in and does not require a realtime API key. Cloud Live remains a separate option when hands-free local listening is disabled.
+
 ## Configuration
 
 Settings load from `~/.config/butterfall/config.toml`, `butterfall.toml`, `BUTTERFALL_*` environment variables and CLI flags. Security-sensitive settings are ignored in a working-directory config. Do not commit API keys; `.env.example` lists provider variables, but `.env` must be loaded by your shell or secret manager.

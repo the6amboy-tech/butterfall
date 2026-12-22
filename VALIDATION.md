@@ -84,3 +84,9 @@ The local installation selected the existing ChatGPT plan sign-in through Codex.
 ## Publishing
 
 The prepared `main` branch, including commit `812f7fb2e823e8e2b1432c56e254a4d28eaa62bb`, was successfully published to `https://github.com/the6amboy-tech/butterfall` using the local Mac's GitHub CLI authorization after workflow access was approved. The remote head and README blob were verified against the local checkout. The earlier Cloud HTTP 403 failures did not apply to this Mac's authorization. Prebuilt installers have not been published. See `docs/mac-setup.md` for installation and first-run instructions.
+
+## Hands-free local speech update (2026-12-22)
+
+The Mac app now includes opt-in local hands-free listening: the talk shortcut toggles the microphone, a local PCM endpointer splits phrases at pauses, and Escape once closes the microphone and cancels the current task. Connection loss, mode changes and microphone failure stop capture. The app requires a connected brain reporting local speech and a functioning Escape monitor before opening the microphone. Listening does not resume automatically at launch. Spoken replies stay silent during capture to avoid feedback; written replies remain visible.
+
+The full Swift suite passed **709 tests in 74 suites** after this change, including speech segmentation, bounded recordings, discarded audio on stop, shortcut latching, Escape, disconnection, missing Escape monitoring and muted spoken replies. `make app` completed and the installed app passed signature verification. This remains turn-based local speech with pauses between requests, using the existing planner, rather than a tested cloud realtime audio session.
