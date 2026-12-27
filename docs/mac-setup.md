@@ -1,6 +1,6 @@
 # Run Butterfall on your Mac
 
-Butterfall targets Apple silicon Macs (M1 or newer) running macOS 14 or later. Intel Macs are not supported by this distribution. The [Mac download](https://github.com/the6amboy-tech/butterfall/releases/download/v0.3.1/Butterfall-macOS.dmg) is ad hoc signed and lacks Apple notarization. If macOS blocks it, the steps below build from source.
+Butterfall targets Apple silicon Macs (M1 or newer) running macOS 14 or later. Intel Macs are not supported by this distribution. The [Mac download](https://github.com/the6amboy-tech/butterfall/releases/download/v0.3.2/Butterfall-macOS.dmg) is ad hoc signed and lacks Apple notarization. If macOS blocks it, the steps below build from source.
 
 ## 1. Install the prerequisites
 

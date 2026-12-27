@@ -7,6 +7,10 @@ struct VoiceBar: View {
     let status: String
 
     private var caption: String {
+        if status == "Mic on · Speak now", let bubble = model.bubble,
+           model.state != .error && model.state != .paused {
+            return bubble.text
+        }
         switch model.state {
         case .thinking, .working, .error:
             if status == "Mic on · Speak now" { return model.labelText }

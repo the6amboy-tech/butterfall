@@ -335,6 +335,8 @@ def test_pc_preview(host, monkeypatch):
 def test_address_and_corrections():
     assert sky.address("Hey, Butter Fall. Open Finder!") == (True, "Open Finder!")
     assert sky.address("Hey Butterfall!") == (True, "")
+    assert sky.address("Hip Butterfall.") == (True, "")
+    assert not sky.address("Hip Butterfall, close Mail.")[0]
     assert sky.correct_speech("Switch to Fender.") == "Switch to Finder"
     assert sky.app_request("Switch to Finder") == ("open", "Finder")
     assert sky.app_request("Quit Google Chrome.") == ("close", "Google Chrome")

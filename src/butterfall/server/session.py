@@ -928,6 +928,7 @@ class Session:
                 # its capture time is known (_settle, ring.shows_after).
                 self.ring.notify()
             case "input.audio.cancel":
+                self.standby = False
                 # Discard a partial phrase without submitting it or cancelling
                 # an unrelated active task when listening is toggled off.
                 self.drop_audio()

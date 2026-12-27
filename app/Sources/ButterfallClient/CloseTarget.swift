@@ -61,17 +61,17 @@ struct CloseTarget {
         // Wait for the OS to confirm. Never force quit or answer a save dialog.
         func check(_ remaining: Int) {
             guard valid() else { return }
-            if app.isTerminated || (window != nil && AXUIElementGetPidIsInvalid(window!.element)) {
+            if app.isTerminated || window.map({ windowWasClosed($0.element) }) == true {
                 completion(ExecOutcome(ok: true, via: window == nil ? "workspace" : "ax-press"))
             } else if remaining > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { check(remaining - 1) }
             } else { completion(failure) }
         }
-        check(20)
+        check(45)
     }
 }
 
-private func AXUIElementGetPidIsInvalid(_ element: AXUIElement) -> Bool {
+private func windowWasClosed(_ element: AXUIElement) -> Bool {
     var value: CFTypeRef?
     return AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &value) == .invalidUIElement
 }

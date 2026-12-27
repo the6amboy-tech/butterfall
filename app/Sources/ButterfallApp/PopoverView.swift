@@ -152,11 +152,47 @@ struct PopoverView: View {
                 Text(statusText.0).font(T.caption).foregroundStyle(P.ink2)
             }
             .accessibilityElement(children: .combine)
+            Menu {
+                Section("Apps") {
+                    example("Open Calculator")
+                    example("Switch to Finder")
+                    example("Close Calculator")
+                }
+                Section("See the screen") {
+                    example("Show numbers")
+                    example("Hide numbers")
+                    example("Point to Search")
+                    example("Take a screenshot")
+                }
+                Section("Shortcuts and workflows") {
+                    example("Open a new tab")
+                    example("Reopen closed tab")
+                    example("Select previous word")
+                    example("List workflows")
+                    example("Check my computer")
+                }
+            } label: {
+                Image(systemName: "list.bullet.rectangle").foregroundStyle(P.ink2).frame(width: 22, height: 24)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .disabled(!state.draft.isEmpty)
+            .accessibilityLabel("Command examples")
+            .help("Choose an example to fill the box. Press Return to run it.")
             Button(action: openSettings) {
                 Image(systemName: "gearshape").font(.system(size: 13)).foregroundStyle(P.ink2).frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
+        }
+    }
+
+    private func example(_ phrase: String) -> some View {
+        Button(phrase) {
+            guard state.draft.isEmpty else { return }
+            state.draft = phrase
+            askFocused = true
         }
     }
 

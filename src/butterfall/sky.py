@@ -197,6 +197,10 @@ APP_REQUEST = re.compile(
 
 
 def address(text):
+    # Short, standalone greetings sometimes lose their first vowel. Limit
+    # these variants to the acknowledgement, never a combined action.
+    if re.fullmatch(r"(?:hip|hay|hey|hi)[, ]+butter[ -]?(?:fall|full|faul|falls)", normalize(text)):
+        return True, ""
     m = ADDRESS.match(text)
     return (True, text[m.end() :].strip()) if m else (False, text)
 
