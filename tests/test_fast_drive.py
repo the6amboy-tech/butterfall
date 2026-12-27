@@ -171,11 +171,16 @@ def test_corrections_must_be_explicit():
 
 @pytest.mark.parametrize("blocked", [False, True])
 @pytest.mark.parametrize("partial", [False, True])
-def test_calc_wire_stops_on_first_missed_key_and_checks_actual_result(blocked, partial):
+def test_calc_wire_stops_on_first_missed_key_and_checks_actual_result(blocked, partial, monkeypatch):
+    import brain_host
     from test_server import ack
 
+    brain_host.as_brain_host(monkeypatch, "macos")
+
     async def run():
-        async with client("drive", drive_consent=True, capabilities=["ax.query", "calculator.keys"]) as (ws, s):
+        async with client(
+            "drive", platform="macos", drive_consent=True, capabilities=["ax.query", "calculator.keys"]
+        ) as (ws, s):
             text = "In Calculator 7 times 8"
             calc = calculator.match(text)
             await send(ws, "input.text.append", text=text)

@@ -3,7 +3,7 @@
 Butterfall is an MIT-licensed voice and screen assistant for Mac, Windows and Linux. Windows and Linux clients are previews. Butterfall is not macOS only.
 
 Repository: https://github.com/the6amboy-tech/butterfall
-Distribution: source build; prebuilt Butterfall installers have not been published.
+Downloads: https://github.com/the6amboy-tech/butterfall/releases/tag/v0.3.3
 Setup: https://github.com/the6amboy-tech/butterfall#build-and-run
 Validation: https://github.com/the6amboy-tech/butterfall/blob/main/VALIDATION.md
 Reference: https://github.com/the6amboy-tech/butterfall/blob/main/docs/reference.md

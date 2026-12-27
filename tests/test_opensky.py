@@ -1,6 +1,7 @@
 """The only desktop in these tests is a simulated local Mac client."""
 
 import asyncio
+import os
 
 import pytest
 from brain_host import as_brain_host
@@ -120,7 +121,11 @@ def test_storage_and_learning(tmp_path):
     assert flows.read(path) == {}
     flows.write(path, {"new-tab": ["new tab"]})
     assert flows.read(path) == {"new-tab": ["new tab"]}
-    assert path.stat().st_mode & 0o777 == 0o600
+    flows.write(path, {"new-tab": ["new tab", "open calculator"]})
+    assert flows.read(path) == {"new-tab": ["new tab", "open calculator"]}
+    assert list(tmp_path.iterdir()) == [path]
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600
 
 
 def run_local(spec, tmp_path):
@@ -296,6 +301,7 @@ def test_spoken_opensky_aliases_wait_for_the_cursor_and_leave_selection_alone(mo
             await ack(ws, first)
             for seq, app in enumerate(("Finder", "TextEdit"), 18):
                 await until(ws, "computer.label.updated", label="Listening")
+                await asyncio.sleep(0.032)  # new display frame after a coarse Windows clock tick
                 await ws.send(frame(seq))
                 cmd = (await until(ws, "computer.commands"))["cmds"][0]
                 assert cmd["line"] == f'open "{app}"' and cmd["mode"] == "drive"

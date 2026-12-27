@@ -277,10 +277,8 @@ jobs:
           else
             echo "::notice::no packaging/homebrew/butterfall.rb or no DMG: no cask in this release"
           fi
-      - name: SBOM (SPDX, from the dependency graph)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" --jq .sbom > dist/butterfall-sbom.spdx.json
+      - name: SPDX inventory from the tagged Python and Rust lockfiles
+        run: python3 scripts/ci/release_sbom.py > dist/butterfall-sbom.spdx.json
       - name: SHA256SUMS
         working-directory: dist
         run: |

@@ -50,6 +50,7 @@ def test_overlapping_recognition_then_repeated_turns(voice):
                 await ack(ws, cmd)
                 await until(ws, "task.updated", state="done", origin="user")
                 await until(ws, "computer.label.updated", label="Listening")
+                await asyncio.sleep(0.032)  # new display frame after a coarse Windows clock tick
                 await ws.send(frame(18 + i))
             assert not s.voice_clips and not s.followups
             assert len(s.tasks.list()) == len(apps)
@@ -94,9 +95,11 @@ def test_followup_while_acting(voice, finish):
                     await s.label("Waiting for you")
                 await ack(ws, cmd, ok=finish != "fail")
                 if finish == "fail":
+                    await asyncio.sleep(0.032)  # new display frame after a coarse Windows clock tick
                     await ws.send(frame(18))  # stale_target waits for the next view
                 await until(ws, "computer.label.updated", label="Listening")
                 if finish == "done":
+                    await asyncio.sleep(0.032)  # new display frame after a coarse Windows clock tick
                     await ws.send(frame(18))
                     next_cmd = (await until(ws, "computer.commands"))["cmds"][0]
                     assert next_cmd["line"] == 'open "Notes"' and s.request_pointer is None
@@ -159,6 +162,7 @@ def test_followups_preserve_order_and_do_not_queue_blind_clicks(voice):
             for i, name in enumerate(names):
                 await ack(ws, cmd)
                 await until(ws, "computer.label.updated", label="Listening")
+                await asyncio.sleep(0.032)  # new display frame after a coarse Windows clock tick
                 await ws.send(frame(18 + i))
                 cmd = (await until(ws, "computer.commands"))["cmds"][0]
                 assert cmd["line"] == f'open "{name}"'

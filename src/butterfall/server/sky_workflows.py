@@ -63,13 +63,15 @@ def write(path, data):
     if len(text.encode()) > 262144:
         raise InstantError("Workflow store is full.")
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as f:
-        try:
+    # Windows cannot rename an open temporary file. A sibling temp file
+    # keeps replacement atomic, including if the new serialization fails.
+    f = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False)
+    try:
+        with f:
             f.write(text + "\n")
-            f.flush()
-            os.replace(f.name, path)
-        finally:
-            Path(f.name).unlink(missing_ok=True)
+        os.replace(f.name, path)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
 
 
 def compile_steps(lines):

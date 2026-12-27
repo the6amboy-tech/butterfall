@@ -83,7 +83,7 @@ The local installation selected the existing ChatGPT plan sign-in through Codex.
 
 ## Publishing
 
-The prepared `main` branch, including commit `812f7fb2e823e8e2b1432c56e254a4d28eaa62bb`, was successfully published to `https://github.com/the6amboy-tech/butterfall` using the local Mac's GitHub CLI authorization after workflow access was approved. The remote head and README blob were verified against the local checkout. The earlier Cloud HTTP 403 failures did not apply to this Mac's authorization. This describes the original source handoff. See [release notes](docs/release-notes/v0.3.2.md) for the later installer builds. See `docs/mac-setup.md` for installation and first-run instructions.
+The prepared `main` branch, including commit `812f7fb2e823e8e2b1432c56e254a4d28eaa62bb`, was successfully published to `https://github.com/the6amboy-tech/butterfall` using the local Mac's GitHub CLI authorization after workflow access was approved. The remote head and README blob were verified against the local checkout. The earlier Cloud HTTP 403 failures did not apply to this Mac's authorization. This describes the original source handoff. See [release notes](docs/release-notes/v0.3.3.md) for the later installer builds. See `docs/mac-setup.md` for installation and first-run instructions.
 
 ## Hands-free local speech update (2026-12-22)
 
