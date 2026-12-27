@@ -132,7 +132,9 @@ def is_ollama(vendor: str, base_url: str) -> bool:
 
 
 def create(model: str, config, vendor: str = "openai-compatible") -> OpenAICompatibleProvider:
-    key_vendor = vendor if vendor in config.key_envs else "openai-compatible"
+    key_vendor = vendor if vendor == "trustedrouter" or vendor in config.key_envs else "openai-compatible"
+    if vendor == "trustedrouter" and not config.api_key(vendor):
+        raise ProviderError("Set TRUSTEDROUTER_API_KEY for TrustedRouter.")
     base_url = config.base_url(vendor)
     think_off = is_ollama(vendor, base_url) and not config.ollama_think(model)
     return OpenAICompatibleProvider(

@@ -10,6 +10,8 @@ public final class UserInputTap {
     public var onDecision: ((InputArbiter.Decision, ObservedInput) -> Void)?
     /// Every Esc the user presses (not ours): stops speech and clears ink.
     public var onEscape: (() -> Void)?
+    /// Optional diagnostic: event class and originating process only, never keys or text.
+    public var onTakeoverSource: ((ObservedInput.Kind, Int64) -> Void)?
     /// Whether the session is planning or running a command the user can interrupt.
     public var agentBusy: () -> Bool = { false }
     public private(set) var arbiter = InputArbiter()
@@ -37,7 +39,16 @@ public final class UserInputTap {
         case .leftMouseUp, .rightMouseUp, .otherMouseUp: kind = .mouseUp
         case .mouseMoved: kind = .mouseMove
         case .leftMouseDragged, .rightMouseDragged, .otherMouseDragged: kind = .mouseDrag
-        case .scrollWheel: kind = .scroll
+        case .scrollWheel:
+            // A trackpad also emits phase-end events with no movement.
+            // Real rows, pixel deltas and fractional wheel ticks still stop.
+            let axes: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventDeltaAxis2,
+                                        .scrollWheelEventDeltaAxis3, .scrollWheelEventPointDeltaAxis1,
+                                        .scrollWheelEventPointDeltaAxis2, .scrollWheelEventPointDeltaAxis3,
+                                        .scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis2,
+                                        .scrollWheelEventFixedPtDeltaAxis3]
+            guard axes.contains(where: { event.getDoubleValueField($0) != 0 }) else { return nil }
+            kind = .scroll
         default: return nil
         }
         let isKey = kind == .keyDown || kind == .keyUp || kind == .flagsChanged
@@ -70,6 +81,7 @@ public final class UserInputTap {
         return d
     }
 
+    public func resetMotion() { arbiter.resetMotion() }
     public func resetKillSwitch() { arbiter.killSwitch.reset() }
 
     /// Install on the main run loop. Needs Accessibility or Input Monitoring;
@@ -83,7 +95,9 @@ public final class UserInputTap {
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 if let t = me.tap { CGEvent.tapEnable(tap: t, enable: true) }
             } else if let o = UserInputTap.observe(type, event, time: me.clock.now()) {
-                me.handle(o)
+                if me.handle(o) != .ignore {
+                    me.onTakeoverSource?(o.kind, event.getIntegerValueField(.eventSourceUnixProcessID))
+                }
             }
             return Unmanaged.passUnretained(event)
         }

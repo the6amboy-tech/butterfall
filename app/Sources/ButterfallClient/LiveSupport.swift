@@ -50,17 +50,56 @@ public enum AXSearch {
         return (name, found.map(\.1))
     }
 
+    // Retain only the last window, comparing actual AX identity rather than
+    // trusting a hash collision or exposing the window title on the wire.
+    private final class FocusedWindow: @unchecked Sendable {
+        private let lock = NSLock()
+        private var last: AXUIElement?
+        private var id = UUID()
+
+        func token(for element: AXUIElement) -> String {
+            lock.lock()
+            defer { lock.unlock() }
+            if let last, CFEqual(last, element) { return id.uuidString }
+            last = element
+            id = UUID()
+            return id.uuidString
+        }
+    }
+
+    private static let currentWindow = FocusedWindow()
+
+    /// Keep window identity local. No title or document path enters the token.
+    static func windowToken(_ app: NSRunningApplication?) -> String? {
+        guard let app, app.processIdentifier == Apps.frontmost?.processIdentifier,
+              let win = AXNode.application(pid: app.processIdentifier).node(kAXFocusedWindowAttribute),
+              win.subrole == "AXStandardWindow" else { return nil }
+        return currentWindow.token(for: win.element)
+    }
+
+    /// Narrow read-only diagnostic. Report only counts and window roles.
+    public static func namedDiagnostics() -> String {
+        guard let app = app(target: nil) else { return "No foreground app" }
+        let window = AXNode.application(pid: app.processIdentifier).node(kAXFocusedWindowAttribute)
+        let first = windowToken(app)
+        let (name, elements) = collect(of: app, mapping: Displays.mapping(for: Displays.main), limit: 300,
+                                       maxNodes: 4000, focusedOnly: true)
+        let stable = first != nil && windowToken(app) == first
+        return "window=\(window?.subrole ?? "unavailable") stable=\(stable) complete=\(name != nil) elements=\(elements.count)"
+    }
+
     /// The walk behind `elements` and the element table (`ElementReader`):
     /// each listed element with its AX handle.
-    static func collect(of a: NSRunningApplication?, mapping: Mapping?, limit: Int, maxNodes: Int) -> (String?, [(AXNode, AXElementInfo)]) {
+    static func collect(of a: NSRunningApplication?, mapping: Mapping?, limit: Int, maxNodes: Int, focusedOnly: Bool = false) -> (String?, [(AXNode, AXElementInfo)]) {
         guard let a, let m = mapping else { return (nil, []) }
         let root = AXNode.application(pid: a.processIdentifier)
         var out: [(AXNode, AXElementInfo)] = []
-        let windows = root.allWindows
+        let windows = focusedOnly ? [root.node(kAXFocusedWindowAttribute)].compactMap { $0 } : root.allWindows
         // Open menus, popovers, sheets and dialogs are walked first, so the
         // node and element caps never cut them for controls behind them.
         // Only this app's tree: the same root, the same secure-field rule.
-        let transient = transientRoots(root, windows: windows)
+        if focusedOnly && windows.isEmpty { return (nil, []) }
+        let transient = transientRoots(root, windows: windows, focusedOnly: focusedOnly)
         // Each node with the nearest named ancestor and the dialog text it
         // inherits (ElementContext), for the brain's safety gate, and the
         // open container it sits in (`layer`).
@@ -107,6 +146,10 @@ public enum AXSearch {
                 stack.append(contentsOf: n.children.reversed().map { ($0, childAncestor, childDialog, layer, false) })
             }
         }
+        if focusedOnly {
+            // An incomplete tree cannot establish a unique label.
+            guard stack.isEmpty, seen < maxNodes, out.count < limit, transient.isEmpty else { return (nil, []) }
+        }
         return (a.localizedName, out)
     }
 
@@ -116,7 +159,11 @@ public enum AXSearch {
     /// app (context and pop-up menus), the open menu of the menu bar, and
     /// the container the focused element sits in. Closed menus have no
     /// frame and are left out. Never another app: everything comes from `root`.
-    static func transientRoots(_ root: AXNode, windows: [AXNode]) -> [(node: AXNode, layer: String)] {
+    static func unrelatedDialog(role: String, sameWindow: Bool, modal: Bool?, main: Bool?, focused: Bool?) -> Bool {
+        role == "AXWindow" && !sameWindow && modal == false && main == false && focused == false
+    }
+
+    static func transientRoots(_ root: AXNode, windows: [AXNode], focusedOnly: Bool = false) -> [(node: AXNode, layer: String)] {
         var out: [(node: AXNode, layer: String)] = []
         func add(_ n: AXNode) {
             guard let layer = ElementContext.layer(role: n.role, subrole: n.subrole) else { return }
@@ -124,7 +171,16 @@ public enum AXSearch {
             if out.contains(where: { CFEqual($0.node.element, n.element) }) { return }
             out.append((n, layer))
         }
-        root.children.forEach(add)  // context and pop-up menus
+        for child in root.children {
+            // TextEdit exposes other inactive documents as AXDialog. Keep
+            // sheets, menus, the active dialog and all uncertain states.
+            if focusedOnly, let current = windows.first, child.role == "AXWindow",
+               unrelatedDialog(role: child.role, sameWindow: CFEqual(child.element, current.element),
+                               modal: child.attr(kAXModalAttribute) as? Bool,
+                               main: child.attr(kAXMainAttribute) as? Bool,
+                               focused: child.attr(kAXFocusedAttribute) as? Bool) { continue }
+            add(child)
+        }
         for w in windows {
             add(w)  // a dialog or alert window
             w.children.forEach(add)  // its sheet or popover

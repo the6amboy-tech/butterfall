@@ -208,3 +208,18 @@ def test_the_catalog_is_pinned_and_each_spec_makes_a_recognizer():
 def test_language_follows_the_user(monkeypatch):
     monkeypatch.setenv("BUTTERFALL_SPEECH_LANGUAGE", "fr-FR")
     assert local_speech.language(("en", "de", "es", "fr")) == "fr"
+
+
+def test_whisper_receives_selected_language_for_each_utterance():
+    np = pytest.importorskip("numpy")
+    from types import SimpleNamespace
+
+    calls = []
+    model = local_speech.Model.__new__(local_speech.Model)
+    model.np, model.spec, model.options = np, "whisper:small", {}
+    model.asr = SimpleNamespace(recognize=lambda wave, **kw: calls.append(kw) or "hello")
+    pcm = np.zeros(local_speech.RATE, dtype=np.int16).tobytes()
+    assert model.transcribe(pcm, local_speech.RATE, "en") == "hello"
+    assert calls[-1]["language"] == "en"
+    model.transcribe(pcm, local_speech.RATE)
+    assert "language" not in calls[-1]

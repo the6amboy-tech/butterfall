@@ -7,8 +7,13 @@ import Testing
 
 /// The key check before saving: request shape and verdicts, with a stub network.
 @Suite struct KeyCheckTests {
-    @Test func everyKeyProviderHasAFreeCheckWithTheKeyInAHeader() throws {
+    @Test func eachKeyUsesAFreeHeaderCheckOrStaysLocalForPublicCatalogs() throws {
         for p in BrainLaunch.providers where p.keyAccount != nil {
+            if ["Vercel", "TrustedRouter"].contains(p.name) {
+                #expect(KeyCheck.plan(provider: p.name, key: "test") == .saveUnchecked)
+                #expect(KeyCheck.request(provider: p.name, key: "test") == nil)
+                continue
+            }
             let r = try #require(KeyCheck.request(provider: p.name, key: " sk-test \n"), "\(p.name) has no check")
             #expect(r.httpMethod == "GET")
             #expect(r.url?.scheme == "https")

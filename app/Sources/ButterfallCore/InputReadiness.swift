@@ -147,6 +147,8 @@ public enum InputReadiness {
         public var modelKey: String
         public var provider: String
         /// Nil when the talk shortcut works.
+        /// Latest local capture stage only. No audio, levels or transcript.
+        public var handsFreeStage: String?
         public var talkShortcutProblem: String?
         public var problems: [String]
 
@@ -154,6 +156,7 @@ public enum InputReadiness {
             case version, checkedAt = "checked_at", appPath = "app_path", screenRecording = "screen_recording"
             case screenFramesSeen = "screen_frames_seen", accessibility, microphone, modelKey = "model_key", provider
             case talkShortcutProblem = "talk_shortcut_problem", problems
+            case handsFreeStage = "hands_free_stage"
         }
 
         public init(checkedAt: Date, appPath: String, permissions p: Permissions, provider: String,

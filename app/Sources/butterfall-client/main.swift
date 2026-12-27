@@ -25,7 +25,7 @@ struct Args {
 
     init(_ argv: [String]) {
         var i = 0
-        let flagNames: Set<String> = ["overlay", "drive-consent", "json", "no-capture", "help", "no-ax", "sheet", "in-app-frame", "full-display", "live", "speak", "rect"]
+        let flagNames: Set<String> = ["controls", "overlay", "drive-consent", "json", "no-capture", "help", "no-ax", "sheet", "in-app-frame", "full-display", "live", "speak", "rect"]
         while i < argv.count {
             let a = argv[i]
             if a.hasPrefix("--") {
@@ -120,7 +120,8 @@ case "elements":
     if mode == .drive { fail("elements refuses drive mode") }
     Probe.elements(app: app, lines: args.positional, mode: mode)
 case "doctor":
-    Doctor.run()
+    if args.flags.contains("controls") { print(AXSearch.namedDiagnostics()) }
+    Doctor.run(watchInput: Double(args.options["watch-input"] ?? "0") ?? 0, windowAt: args.options["window-at"])
 case "connect":
     Connect.run(args)
 case "overlay-demo":

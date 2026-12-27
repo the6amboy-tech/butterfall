@@ -94,6 +94,9 @@ impl InputArbiter {
         }
     }
     pub fn observe(&mut self, e: UserEvent, agent_busy: bool) -> Decision {
+        if !agent_busy || e.tag == EVENT_TAG && e.kind == UserEventKind::MouseMove {
+            self.moves.clear();
+        }
         if e.tag == EVENT_TAG {
             return Decision::Ignore;
         }

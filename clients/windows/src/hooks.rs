@@ -84,6 +84,21 @@ pub fn keyboard(wparam: u32, vk: u32, extra: usize, t: f64) -> Option<UserEvent>
     })
 }
 
+/// Coalesce Windows motion notifications at an unchanged position. This
+/// never filters clicks, drags with a changed position, wheel events or keys.
+#[derive(Default)]
+pub struct MotionFilter(Option<(i32, i32)>);
+
+impl MotionFilter {
+    pub fn accept(&mut self, message: u32, x: i32, y: i32) -> bool {
+        if message != WM_MOUSEMOVE {
+            self.0 = None;
+            return true;
+        }
+        self.0.replace((x, y)) != Some((x, y))
+    }
+}
+
 /// MSLLHOOKSTRUCT fields to an event. `extra` is dwExtraInfo.
 pub fn mouse(wparam: u32, extra: usize, t: f64) -> Option<UserEvent> {
     let kind = match wparam {
@@ -105,6 +120,17 @@ mod tests {
     use super::*;
     use crate::keys::EXTRA_INFO;
     use butterfall_client_core::safety::{Decision, InputArbiter};
+
+    #[test]
+    fn coalesce_stationary_motion_only() {
+        let mut filter = MotionFilter::default();
+        assert!(filter.accept(WM_MOUSEMOVE, 5, 3));
+        assert!(!filter.accept(WM_MOUSEMOVE, 5, 3));
+        assert!(filter.accept(WM_MOUSEMOVE, 6, 3));
+        assert!(filter.accept(WM_LBUTTONDOWN, 6, 3));
+        assert!(filter.accept(WM_MOUSEWHEEL, 6, 3));
+        assert!(filter.accept(WM_MOUSEMOVE, 6, 3));
+    }
 
     #[test]
     fn user_escape_twice_kills_and_agent_input_is_ignored() {

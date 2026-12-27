@@ -55,5 +55,18 @@ def test_preloaded_model_does_not_keep_another_requests_language(runtime):
 
 @pytest.mark.parametrize("spec", ["parakeet:v3", "whisper:small", "whisper:turbo"])
 def test_auto_detecting_models_keep_their_own_language_detection(runtime, spec):
-    recognize(spec, "fr")
+    recognize(spec, "auto")
+    assert "language" not in runtime.load_model.return_value.recognize.call_args.kwargs
+
+
+@pytest.mark.parametrize("spec", ["whisper:small", "whisper:turbo"])
+def test_whisper_honors_explicit_language_only_for_this_request(runtime, spec):
+    recognize(spec, "fr-FR")
+    assert runtime.load_model.return_value.recognize.call_args.kwargs["language"] == "fr"
+    recognize(spec, "auto")
+    assert "language" not in runtime.load_model.return_value.recognize.call_args.kwargs
+
+
+def test_parakeet_cannot_accept_a_language_override(runtime):
+    recognize("parakeet:v3", "fr")
     assert "language" not in runtime.load_model.return_value.recognize.call_args.kwargs

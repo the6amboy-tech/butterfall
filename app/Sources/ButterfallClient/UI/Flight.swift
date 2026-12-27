@@ -60,8 +60,9 @@ public struct Flight: Equatable, Sendable {
         guard !finished(at: time) else { return [] }
         var out: [(CGPoint, CGFloat, Double)] = []
         let n = Theme.Buddy.trailSamples
+        let step = min(Theme.Buddy.trailStep, duration / Double(n))
         for i in 1...n {
-            let t = time - Double(i) * Theme.Buddy.trailStep
+            let t = time - Double(i) * step
             guard t > startTime else { break }
             let k = Double(i - 1) / Double(n - 1)
             out.append((point(Self.easeInOutCubic(progress(at: t))), CGFloat(7 - 6 * k), 0.45 * (1 - k)))

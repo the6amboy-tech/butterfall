@@ -5,6 +5,7 @@ public enum EventType {
     // client -> brain
     public static let sessionCreate = "session.create"
     public static let inputTextAppend = "input.text.append"
+    public static let inputAudioCancel = "input.audio.cancel"
     public static let inputAudioEnd = "input.audio.end"
     public static let commandResults = "computer.command.results"
     public static let inputNack = "computer.input.nack"
@@ -294,6 +295,7 @@ public struct AXElementInfo: Codable, Equatable, Sendable {
 }
 
 public struct AXResult: Codable, Equatable, Sendable {
+    public var window_token: String? = nil
     public var query_id: String
     public var app: String?
     public var elements: [AXElementInfo]
@@ -358,6 +360,8 @@ public enum NackScope: String, Codable, Sendable {
 }
 
 public struct InputNack: Codable, Equatable, Sendable {
+    /// Only an event category. No key code, typed content, or position.
+    public var input_kind: String? = nil
     public var scope: NackScope
     public var cmd_ids: [String]
     public var released: [String]
@@ -487,6 +491,7 @@ public struct SessionCreated: Codable, Equatable, Sendable {
     public var stt: String? = nil
     /// The brain's speech-to-text runs on this Mac (whisper-local). Absent from older brains.
     public var voice_local: Bool?
+    public var audio_cancel: Bool? = nil
     /// The brain's half of the owner proof (BrainLaunch.ownerProof), only
     /// to the app that started it. Absent from any other brain.
     public var owner_proof: String? = nil
@@ -549,6 +554,11 @@ public struct WireCommand: Codable, Equatable, Sendable {
     /// refuse with `ax_focus_failed` rather than click or type at the
     /// element's centre when AX focus fails.
     public var ax_only: Bool?
+    /// Optional stricter hit check for the Mac Calculator skill.
+    public var calculator_key: String? = nil
+    /// Window token, role and exact AX name for a confirmed local control.
+    public var control_guard: [String]? = nil
+    public var close_app: String? = nil
     public init(cmdID: String, line: String, frameSeq: UInt32? = nil, mode: String? = nil, element: ElementRef? = nil,
                 axOnly: Bool? = nil) {
         self.cmd_id = cmdID
@@ -703,7 +713,7 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum Butterfall {
-    public static let version = "0.3.0"
+    public static let version = "0.3.1"
     public static let clientName = "Butterfall.app/0.3"
     /// Value put in kCGEventSourceUserData on every event Butterfall posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.

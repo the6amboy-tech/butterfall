@@ -183,7 +183,7 @@ struct PopoverView: View {
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)
-        .frame(height: 40)
+        .frame(height: 44)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.field).fill(P.surfaceSunken))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).stroke(askFocused ? P.canopy.opacity(0.6) : P.hairline, lineWidth: askFocused ? 1.5 : 0.5))
     }
@@ -194,9 +194,9 @@ struct PopoverView: View {
         HStack(spacing: 6) {
             Text(state.handsFreeEnabled ? "Press" : "Hold").font(T.caption).foregroundStyle(P.ink2)
             Keycap(text: state.companion.talk.display)
-            Text(state.handsFreeEnabled ? "to toggle listening; Esc stops" : "to talk from any app").font(T.caption).foregroundStyle(P.ink2)
+            Text(state.handsFreeEnabled ? "to talk · Esc stops" : "to talk from any app").font(T.caption).foregroundStyle(P.ink2)
             Spacer(minLength: 4)
-            Text("Instant: \u{201C}scroll down\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
+            Text(state.handsFreeEnabled ? "Hey Butterfall" : "Try “scroll down”").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
                 .help("Instant commands need no model: " + Butterfall.instantExamples.joined(separator: ", "))
         }
         .accessibilityElement(children: .combine)
@@ -236,7 +236,7 @@ struct PopoverView: View {
             Circle().fill(state.conversationActive ? P.canopy : P.ink3).frame(width: 6, height: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text(state.handsFreeEnabled ? "Hands-free local" : "Live").font(T.label).foregroundStyle(P.ink)
-                Text(state.handsFreeEnabled ? (state.handsFreeActive ? "Listening between requests · Esc stops" : "Press the talk shortcut once to start") : (state.live ? (state.liveDetail ?? "Listening and watching") : "Talk while it watches and acts"))
+                Text(state.handsFreeEnabled ? (state.handsFreeActive ? state.handsFreeStage.rawValue + " · Esc stops" : "Press the talk shortcut once to start") : (state.live ? (state.liveDetail ?? "Listening and watching") : "Talk while it watches and acts"))
                     .font(T.caption).foregroundStyle(P.ink2).lineLimit(1)
             }
             Spacer()

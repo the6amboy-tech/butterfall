@@ -244,6 +244,21 @@ def test_wire_gate_honors_risk_check_off_in_dry_run_only():
         s.tasks.close()
 
 
+def test_denied_action_keeps_the_reason_in_task_history():
+    from butterfall.safety.gate import Verdict
+
+    s = Session(Config(decider="fake"))
+    try:
+        task = s.tasks.add("Calculator test", activate=True)
+        s.current, s.cmd_id = task.id, "c_test"
+        gate = WireGate(s, FakeDecider({"risk": 4}))
+        result = asyncio.run(gate.finalize(parse_line("click 10 10"), Verdict("deny", "test refusal")))
+        assert result.action == "deny"
+        assert "Action blocked: test refusal" in s.tasks.notes(task.id)
+    finally:
+        s.tasks.close()
+
+
 @pytest.mark.parametrize("mode", ["background", "drive"])
 def test_wire_gate_still_asks_in_live_modes_with_risk_check_off(mode):
     # A config file must not turn off the send/delete/pay confirmation when input is real.

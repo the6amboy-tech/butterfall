@@ -71,7 +71,13 @@ unsafe extern "system" fn mouse(code: i32, wparam: WPARAM, lparam: LPARAM) -> LR
     if code == HC_ACTION as i32 {
         // SAFETY: for HC_ACTION, lparam points to an MSLLHOOKSTRUCT.
         let m = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        forward(hooks::mouse(wparam.0 as u32, m.dwExtraInfo, now()));
+        thread_local! {
+            static MOTION: std::cell::RefCell<hooks::MotionFilter> = std::cell::RefCell::default();
+        }
+        let message = wparam.0 as u32;
+        if MOTION.with(|f| f.borrow_mut().accept(message, m.pt.x, m.pt.y)) {
+            forward(hooks::mouse(message, m.dwExtraInfo, now()));
+        }
     }
     // SAFETY: as above.
     unsafe { CallNextHookEx(None, code, wparam, lparam) }

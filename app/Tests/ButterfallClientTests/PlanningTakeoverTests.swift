@@ -61,3 +61,28 @@ import Testing
         }
     }
 }
+
+extension PlanningTakeoverTests {
+    @MainActor @Test func takeoverStopsTheTaskButKeepsTheNextVoiceRequestAvailable() {
+        var config = SessionConfig()
+        config.mode = .drive
+        config.driveConsent = true
+        let s = ClientSession(config: config)
+        var labels = [LabelUpdated]()
+        s.events.label = { labels.append($0) }
+        s.handsFreeOpen = { true }
+        func label(_ value: String) {
+            s.handle(Envelope(type: EventType.labelUpdated, ts: 0, data: ["label": .string(value)]))
+        }
+        label("Thinking")
+        s.userInput(.interrupt, kind: .mouseDown)
+        #expect(!s.acceptsTakeover)
+        label("Paused")
+        #expect(labels.last?.label == "Listening" && labels.last?.detail?.contains("Click") == true)
+        label("Working")
+        #expect(s.acceptsTakeover)
+        s.userStop()
+        label("Paused")
+        #expect(labels.last?.label == "Paused" && !s.acceptsTakeover)
+    }
+}

@@ -15,6 +15,7 @@ extension OnboardingView {
     static let manualProviders: [(value: String, title: String)] = [
         ("OpenAI", "OpenAI"), ("Anthropic", "Anthropic"), ("Gemini", "Gemini"),
         ("OpenRouter", "OpenRouter"), ("DeepSeek", "DeepSeek"), ("Local", "Ollama"),
+        ("Vercel", "Vercel"), ("TrustedRouter", "TrustedRouter"), ("LM Studio", "LM Studio"), ("vLLM", "vLLM"),
     ]
 
     var chosen: BrainLaunch.Provider { BrainLaunch.provider(named: state.provider) }
@@ -221,12 +222,20 @@ extension OnboardingView {
                        value: showManual ? "Open" : "Closed")
             if showManual {
                 VStack(alignment: .leading, spacing: 10) {
-                    OBSegments(label: "Provider", options: Self.manualProviders,
-                               selection: Binding(get: { state.provider }, set: { pick($0) }))
+                    Picker("Provider", selection: Binding(get: { state.provider }, set: { pick($0) })) {
+                        if !Self.manualProviders.contains(where: { $0.value == state.provider }) {
+                            Text("Choose a connection").tag(state.provider)
+                        }
+                        ForEach(Self.manualProviders, id: \.value) { choice in
+                            Text(choice.title).tag(choice.value)
+                        }
+                    }.pickerStyle(.menu)
                     if Self.manualProviders.contains(where: { $0.value == state.provider }) {
                         if state.provider == "Local" {
                             Text(BrainLaunch.localPullHint(model: state.model))
                                 .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                        } else if chosen.keyAccount == nil {
+                            Text(chosen.keyHint).font(.callout).foregroundStyle(OB.ink2)
                         } else {
                             keyRow
                         }

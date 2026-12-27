@@ -22,6 +22,7 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     script = root / SCRIPT
     script.parent.mkdir(parents=True)
     shutil.copyfile(REPO / SCRIPT, script)
+    shutil.copyfile((REPO / SCRIPT).with_name("Butterfall.ico"), script.with_name("Butterfall.ico"))
     (root / CHECK_MSI).parent.mkdir(parents=True)
     shutil.copyfile(REPO / CHECK_MSI, root / CHECK_MSI)
     exe = root / "clients/target/release/butterfall-windows.exe"
@@ -44,7 +45,7 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     function Invoke-WebRequest { throw 'stopped before download' }
     try {
         $script = Join-Path $env:CHECKOUT 'clients\windows\packaging\build-msi.ps1'
-        & $script -PythonUrl offline -PythonSha256 ('0' * 64)
+        & $script -PythonSha256 ('0' * 64)
     } catch {
         if ($_.Exception.Message -ne 'stopped before download') { throw }
         exit 0
@@ -58,5 +59,6 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
         check=True,
         timeout=30,
     )
+    assert (stage / "Butterfall.ico").read_bytes() == script.with_name("Butterfall.ico").read_bytes()
     assert not stale.exists()
     assert (stage / "bin" / exe.name).read_bytes() == client

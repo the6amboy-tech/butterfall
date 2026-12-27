@@ -16,6 +16,7 @@ from ..clock import ActionTiming
 from ..commands import COORD_VERBS, ELEMENT_REF_VERBS, GUIDE_VERBS, MUTATING, Command, describe_command, parse_line
 from ..elements import _clean_text
 from ..platforms import resolve_platform
+from ..redact import redact
 from ..act.keys import normalize_key
 from ..safety.gate import MODIFIER_KEYS, SafetyGate, _unside
 from ..tasks.routines import Recording
@@ -121,6 +122,7 @@ def _reported_name(name: str) -> str:
 class WireGate(SafetyGate):
     def __init__(self, session, decider):
         self.s = session
+        self.close_app = None
         cfg = session.cfg
         live = session.mode != "dry-run"
         super().__init__(
@@ -177,6 +179,8 @@ class WireGate(SafetyGate):
             else (verdict.reason if verdict.reason.startswith("the focused element") else "")
         )
         what = f"{cmd.raw} ({target})" if target else describe_command(cmd)
+        if self.close_app and cmd.raw in ("press cmd+w", "press cmd+q"):
+            what = "Close Finder window?" if self.close_app == "Finder" else f"Quit {self.close_app}?"
         approved = await s.request(
             key,
             "confirm.request",
@@ -199,7 +203,10 @@ class WireGate(SafetyGate):
             risk=v.risk,
             reason=v.reason,
         )
-        return await super().finalize(cmd, v)
+        result = await super().finalize(cmd, v)
+        if result.action == "deny" and s.current is not None:
+            s.tasks.note(f"Action blocked: {redact(result.reason)[:240]}", s.current)
+        return result
 
 
 class DryRunOnly(ValueError):
@@ -269,6 +276,9 @@ class WireSink(Executor):
         # Set when a scripted planner drives this sink: its lines never leave dry-run.
         self.scripted = scripted
         self.clipboard_said = False
+        self.calculator_key = None
+        self.control_guard = None
+        self.close_app = None
         # The brain's stop check (SessionBrain sets it): asked again after the
         # last await before a line is posted.
         self.stopping = lambda: False
@@ -303,6 +313,12 @@ class WireSink(Executor):
             frame_seq=frame.seq,
             mode=s.mode,
         )
+        if self.close_app is not None and cmd.raw in ("press cmd+w", "press cmd+q"):
+            item["close_app"] = self.close_app
+        if self.control_guard is not None:
+            item["control_guard"] = self.control_guard
+        if self.calculator_key is not None:
+            item["calculator_key"] = self.calculator_key
         if point := target(cmd, frame):
             item["target"] = point
         if cmd.verb == "copy":
@@ -657,7 +673,7 @@ class SessionBrain(Brain):
         await self.report_updates()
         return result
 
-    async def raw(self, lines):
+    async def raw(self, lines, *, calculator_keys=None):
         frame = self.ring.newest()
         if not frame or not lines:
             raise ValueError("need a frame and at least one command")
@@ -667,6 +683,10 @@ class SessionBrain(Brain):
         commands = [parse_line(line, width=frame.width, height=frame.height, elements=table) for line in lines]
         if any(not isinstance(c, Command) or "\n" in line or "\r" in line for c, line in zip(commands, lines)):
             raise ValueError("invalid command batch")
+        if calculator_keys is not None and (
+            len(calculator_keys) != len(commands) or any(cmd.verb != "click" for cmd in commands)
+        ):
+            raise ValueError("Calculator requires one key per click")
         self.task = "Direct commands"
         # Keys an earlier act holds down turn these lines into chords, as in a turn.
         self._planned_held = set(self.gate.held)
@@ -684,8 +704,14 @@ class SessionBrain(Brain):
                         newest = self.ring.newest() or frame
                         self.table = await self.elements.wait_for(newest.seq, frame.width, frame.height)
                     t = self.clock.now()
-                    await self._dispatch(cmd, ActionTiming(1, i, cmd.raw, frame.t, t, t, t, t), frame)
+                    self.executor.calculator_key = calculator_keys[i - 1] if calculator_keys else None
+                    try:
+                        await self._dispatch(cmd, ActionTiming(1, i, cmd.raw, frame.t, t, t, t, t), frame)
+                    finally:
+                        self.executor.calculator_key = None
                     last = self.timings[-1].extra
+                    if calculator_keys and (last.get("error") or last.get("verdict") == "deny"):
+                        break
                     if self.interrupted.is_set() or last["verdict"] == "deny" and not last.get("soft"):
                         break
             finally:

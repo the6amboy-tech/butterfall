@@ -885,3 +885,31 @@ def test_open_a_new_safari_tab_reaches_a_dry_run_action_on_fixture_app(codex):
         f"\nDONE CHECK: {len(cmds)} dry-run command(s) {[c['line'] for c in cmds]}, "
         f"{len(safety)} safety check(s) allow, final state {final['state']}"
     )
+
+
+def test_single_batch_returns_before_closing_text_and_interrupts_only_that_turn():
+    async def turn(t):
+        await t.from_codex.put(
+            {
+                "id": 7,
+                **note(
+                    "item/tool/call",
+                    callId="c",
+                    tool="butterfall_commands",
+                    arguments={"lines": ["press cmd+t", "press cmd+l"]},
+                ),
+            }
+        )
+        # Deliberately never send turn/completed.
+
+    async def consume(p):
+        p.single_batch = True
+        async with asyncio.timeout(1):
+            lines = [line async for line in p.stream(MSGS)]
+            await asyncio.sleep(0)
+        return lines
+
+    chunks, t = run_memory(turn, consume)
+    assert chunks == ["press cmd+t\n", "press cmd+l\n"]
+    assert [m["params"] for m in t.sent if m.get("method") == "turn/interrupt"] == [{"threadId": "T", "turnId": "U"}]
+    assert next(m for m in t.sent if m.get("id") == 7)["result"]["success"]

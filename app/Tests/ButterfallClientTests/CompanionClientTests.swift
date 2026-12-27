@@ -119,7 +119,9 @@ final class FakeInputs: AudioInputListing {
         let line = try #require(AnswerText.typeLine("Meet at 3 pm.\nBring slides."))
         s.queue = [WireCommand(cmdID: "c_insert", line: line, frameSeq: nil, mode: "dry-run")]
         s.pump()
-        for _ in 0..<100 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        // The full suite shares the main actor; allow its other async work to
+        // drain without making this command-completion check a one-second race.
+        for _ in 0..<500 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
         let (cmd, out) = try #require(done.first)
         #expect(cmd.cmd_id == "c_insert")
         #expect(out.ok && out.via == "dry-run")
@@ -190,4 +192,14 @@ final class FakeInputs: AudioInputListing {
         let mic = MicStreamer()
         #expect(mic.deviceID == nil && !mic.running)  // default device, never opened here
     }
+}
+
+@Test func namedControlsIgnoreOnlyUnrelatedInactiveNonModalWindows() {
+    #expect(AXSearch.unrelatedDialog(role: "AXWindow", sameWindow: false, modal: false, main: false, focused: false))
+    #expect(!AXSearch.unrelatedDialog(role: "AXWindow", sameWindow: true, modal: false, main: false, focused: false))
+    #expect(!AXSearch.unrelatedDialog(role: "AXWindow", sameWindow: false, modal: true, main: false, focused: false))
+    #expect(!AXSearch.unrelatedDialog(role: "AXWindow", sameWindow: false, modal: nil, main: false, focused: false))
+    #expect(!AXSearch.unrelatedDialog(role: "AXWindow", sameWindow: false, modal: false, main: true, focused: false))
+    #expect(!AXSearch.unrelatedDialog(role: "AXWindow", sameWindow: false, modal: false, main: false, focused: true))
+    #expect(!AXSearch.unrelatedDialog(role: "AXSheet", sameWindow: false, modal: false, main: false, focused: false))
 }

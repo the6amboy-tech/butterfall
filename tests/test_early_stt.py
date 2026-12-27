@@ -76,6 +76,23 @@ def test_pause_then_release_uses_the_early_transcript():
     asyncio.run(run())
 
 
+def test_failed_early_run_is_retrieved_when_a_later_pause_replaces_it():
+    async def run():
+        errors = []
+        loop = asyncio.get_running_loop()
+        loop.set_exception_handler(lambda _, context: errors.append(context))
+        early = EarlyTranscriber(CountingSTT(fail=True), RATE)
+        feed_all(early, voiced(600), quiet(400))
+        for _ in range(4):
+            await asyncio.sleep(0)
+        feed_all(early, voiced(400), quiet(400))
+        assert early.stats.started == 2
+        assert await early.take() is None
+        assert not errors, "a replaced failed early transcription must not leak an unhandled task"
+
+    asyncio.run(run())
+
+
 def test_speaking_again_after_the_pause_discards_the_early_transcript():
     async def run():
         stt = CountingSTT()

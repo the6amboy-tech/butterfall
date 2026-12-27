@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         state.overlay.model.followPointer = state.followCursor
         state.overlay.show()
         indicatorObserver = state.$status.combineLatest(state.$live, state.$captureMode, state.$privateApp)
-            .combineLatest(state.$label, state.$listening)
+            .combineLatest(state.$label, state.$listening, state.$handsFreeActive)
             .sink { [weak self] _ in
                 // Published emits before the properties are set.
                 DispatchQueue.main.async { self?.refreshIndicator() }
@@ -337,7 +337,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if state.status == .connected {
             item.length = NSStatusItem.variableLength
             b.imagePosition = .imageLeading
-            b.title = " " + state.menuBarTitle
+            b.title = (state.handsFreeActive ? " Mic on · " : " ") + state.menuBarTitle
             b.toolTip = "\(state.sendingText). \(state.talkInstruction): \(state.companion.talk.display)."
             b.setAccessibilityLabel("Butterfall\(word). \(state.sendingText)")
         } else {
@@ -493,6 +493,7 @@ final class Hotkey {
     let up: () -> Void
     /// False when another app already registered the same shortcut.
     private(set) var registered = false
+    private var pressed = false
 
     init(id: UInt32, keyCode: UInt32, modifiers: UInt32, down: @escaping () -> Void, up: @escaping () -> Void) {
         self.id = id
@@ -509,7 +510,13 @@ final class Hotkey {
                               MemoryLayout<EventHotKeyID>.size, nil, &hid)
             // Each shortcut has its own handler: pass the others' events on.
             guard hid.id == hk.id else { return OSStatus(eventNotHandledErr) }
-            if GetEventKind(event) == UInt32(kEventHotKeyPressed) { hk.down() } else { hk.up() }
+            if GetEventKind(event) == UInt32(kEventHotKeyPressed) {
+                // Repeating one long press must not toggle the mic off again.
+                if !hk.pressed { hk.pressed = true; hk.down() }
+            } else {
+                hk.pressed = false
+                hk.up()
+            }
             return noErr
         }, 2, &types, me, &handler)
         let status = RegisterEventHotKey(keyCode, modifiers, EventHotKeyID(signature: OSType(0x4646_4C4C), id: id),

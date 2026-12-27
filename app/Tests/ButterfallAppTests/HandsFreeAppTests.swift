@@ -86,3 +86,103 @@ private func handsFreeState() -> (AppState, HandsFreeMic) {
     #expect(!s.handsFreeActive)
     #expect(mic.starts == 0)
 }
+
+@Test @MainActor func failedSpeechStopsHandsFreeAndDoesNotLookLikeListening() {
+    let (s, mic) = handsFreeState()
+    s.setHandsFree(true)
+    s.label = .thinking
+    s.session?.events.error(ErrorEvent(code: "audio", message: "Speech model not ready. See Settings.", speech_fallback: true))
+    #expect(!s.handsFreeActive)
+    #expect(mic.stops == 1)
+    #expect(s.label == .error)
+    #expect(s.answerIsProblem)
+    s.session?.events.label(LabelUpdated(label: "Listening"))
+    #expect(s.label == .error)
+    s.session?.events.label(LabelUpdated(label: "Thinking"))
+    #expect(s.label == .thinking)
+}
+
+@Test @MainActor func failedPlannerDoesNotLeaveThinkingOrLoseTheErrorAtRest() {
+    let (s, _) = handsFreeState()
+    s.label = .thinking
+    s.session?.events.error(ErrorEvent(code: "task", message: "Cannot reach the local model."))
+    #expect(s.label == .error)
+    s.session?.events.label(LabelUpdated(label: "Listening"))
+    #expect(s.label == .error)
+    s.session?.events.label(LabelUpdated(label: "Working"))
+    #expect(s.label == .working)
+}
+
+@Test @MainActor func handsFreeShowsOnlyCompletedDriveResults() {
+    let (s, _) = handsFreeState()
+    s.session = nil
+    s.driveConsent = true
+    s.mode = .drive
+    s.handsFreeActive = true
+    let update = TaskUpdated(taskID: "7", state: "done", title: "calculate", origin: "user")
+    TaskBook.update(TaskUpdated(taskID: "7", state: "active", title: "calculate"),
+                    session: s.brainSession, mode: "drive", in: &s.tasks)
+    TaskBook.record(Step(id: "c7", line: "done \"7×8 = 56\"", text: "7×8 = 56", status: .done),
+                    session: s.brainSession, in: &s.tasks)
+    var failed = update
+    failed.state = "stopped"
+    s.showHandsFreeResult(failed)
+    #expect(s.overlay.model.bubble == nil)
+    s.showHandsFreeResult(update)
+    #expect(s.answer == "7×8 = 56")
+    #expect(s.overlay.model.bubble?.text == "7×8 = 56")
+}
+
+@Test @MainActor func handsFreeIndicatesSpeechAndNoAudioCrossesStop() async throws {
+    let (s, mic) = handsFreeState()
+    let created = try JSONDecoder().decode(SessionCreated.self, from: Data(
+        #"{"session":"voice","voice_local":true,"audio_cancel":true}"#.utf8))
+    s.session?.events.connected(created)
+    var snapshots: [String] = []
+    s.recordReadiness = { if let phase = $0.handsFreeStage { snapshots.append(phase) } }
+    s.setHandsFree(true)
+    #expect(s.handsFreeStage == .ready)
+    let voice = PCMChunker.littleEndian([Int16](repeating: 3000, count: 960 * 8))
+    let silence = Data(repeating: 0, count: 1920 * 16)
+    s.consumeHandsFree(voice)
+    #expect(s.handsFreeStage == .speech)
+    #expect(s.audioSeq == 8)
+    s.consumeHandsFree(silence)
+    #expect(s.handsFreeStage == .decoding)
+    #expect(s.audioSeq == 24)
+    let late = mic.onChunk
+    s.setHandsFree(false)
+    #expect(s.handsFreeStage == .off)
+    late?(voice)
+    #expect(s.audioSeq == 24)
+    #expect(snapshots.suffix(4) == ["Mic on · Speak now", "Hearing you", "Transcribing on Mac", "Mic off"])
+}
+
+@Test @MainActor func oneShortcutSupportsManyUtterancesAndQueuedWork() throws {
+    let (s, mic) = handsFreeState()
+    let created = try JSONDecoder().decode(SessionCreated.self, from: Data(
+        #"{"session":"repeat","voice_local":true,"audio_cancel":true}"#.utf8))
+    s.session?.events.connected(created)
+    s.talkShortcutDown()
+    s.talkShortcutUp()
+    let voice = PCMChunker.littleEndian([Int16](repeating: 3000, count: 960 * 8))
+    let silence = Data(repeating: 0, count: 1920 * 16)
+    for i in 1...32 {
+        s.consumeHandsFree(voice)
+        #expect(s.handsFreeStage == .speech)
+        s.consumeHandsFree(silence)
+        #expect(s.handsFreeStage == .decoding)
+        if i.isMultiple(of: 2) {
+            s.session?.events.label(LabelUpdated(label: "Working", detail: "Queued follow-ups · 1"))
+            #expect(s.handsFreeStage == .queued)
+        }
+        s.session?.events.task(TaskUpdated(taskID: String(i), state: "active", title: "Example", origin: "user"))
+        s.session?.events.task(TaskUpdated(taskID: String(i), state: "done", title: "Example", origin: "user"))
+        s.session?.events.label(LabelUpdated(label: "Listening"))
+        #expect(s.handsFreeActive && s.handsFreeStage == .ready)
+        #expect(s.audioSeq == UInt32(i * 24))
+        #expect(mic.starts == 1 && mic.stops == 0)
+    }
+    s.session?.events.escape()
+    #expect(!s.handsFreeActive && mic.stops == 1)
+}

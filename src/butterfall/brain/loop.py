@@ -517,6 +517,8 @@ class Brain:
         # turn that acted, and how many turns in a row repeated them.
         self._turn_actions: list[str] = []
         self._prev_actions: list[str] = []
+        self._last_launch = ""
+        self._launch_count = 0
         self._repeat_streak = 0
         self._refused_streak = 0  # turns in a row that ran nothing because every line was refused
         self.replans_skipped = 0  # stale-plan checks the element table answered without a frame upload
@@ -1337,6 +1339,11 @@ class Brain:
             return
         if cmd.verb in MUTATING and self._repeats(cmd):
             self._not_run(cmd)
+            if cmd.verb == "open" and self._launch_count >= 2:
+                # Keys after an unverified launch could go to another app.
+                self.killswitch.trigger(
+                    "Could not continue after opening the same app twice. Bring its window forward."
+                )
             if assessment is not None:
                 assessment.cancel()
             # Close the client's pending check without asking or posting the action.
@@ -1486,6 +1493,12 @@ class Brain:
             # The settle wait is for the last line sent, failed or not; the
             # no-change check is for the last line that succeeded (#263): its
             # post time, seq and change count always describe that one line.
+            if cmd.verb == "open" and res.opened_kind == "app" and res.error is None and not self.cfg.background:
+                target = cmd.args["text"].strip().casefold()
+                self._launch_count = self._launch_count + 1 if target == self._last_launch else 1
+                self._last_launch = target
+            else:
+                self._launch_count = 0
             self._last_dispatch_t = timing.dispatched_t
             self._last_dispatch_client_t = res.posted_client_t
             if res.error is None:
@@ -2006,6 +2019,8 @@ class Brain:
         # App-response watchers keep running into the next turn: they only
         # fill in clocks, and the loop waits for the screen to react itself.
         # The dispatcher may have stopped after the provider's last chunk.
+        if rejected and n_cmds == 0:
+            self._refused_turn = True
         return n_cmds, stopped or self.killswitch.stopped
 
     def _asked(self) -> bool:
@@ -2018,6 +2033,10 @@ class Brain:
         turns ran these same actions and this turn is starting a third copy."""
         i = len(self._turn_actions)
         self._turn_actions.append(cmd.as_written)
+        # Launch animations and unrelated screen updates must not reset a
+        # sequence of identical app launches separated only by waits.
+        if cmd.verb == "open" and self._launch_count >= 2 and self._last_launch == cmd.args["text"].strip().casefold():
+            return True
         return self._repeat_streak >= 1 and self._turn_actions == self._prev_actions[: i + 1]
 
     def _after_repeat(self, changes0: int | None, result: RunResult) -> bool:

@@ -375,5 +375,12 @@ def build_context(
             "original screen. Assume every confirmed command worked. Do NOT repeat confirmed commands: "
             'continue with the next steps of the task, and write done "summary" once all steps are emitted.'
         )
+    if not guide:
+        lines.append(
+            "Click syntax: click X Y, with two numeric coordinates for the target in the screenshot. "
+            "A button's name is not a coordinate. For a left click write only click X Y, without brackets. "
+            "Correct rejected syntax instead of repeating it. "
+            "Perform the requested actions; do not type their expected result in place of doing them."
+        )
     lines.append(f"Turn {turn} of {max_turns}. Reply with command lines only.")
     return "\n".join(lines)

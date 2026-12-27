@@ -11,7 +11,11 @@ import Testing
         #expect(BrainLaunch.spec(provider: "Demo", model: "") == "fake:demo")
         #expect(BrainLaunch.spec(provider: "openai", model: "gpt-6-luna") == "openai:gpt-6-luna")
         #expect(BrainLaunch.keyAccounts == ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-                                            "DEEPSEEK_API_KEY"])
+                                            "DEEPSEEK_API_KEY", "AI_GATEWAY_API_KEY", "TRUSTEDROUTER_API_KEY"])
+        #expect(BrainLaunch.spec(provider: "LM Studio", model: "m") == "lmstudio:m")
+        #expect(BrainLaunch.spec(provider: "Vercel", model: "p/m") == "vercel:p/m")
+        #expect(BrainLaunch.spec(provider: "TrustedRouter", model: "p/m") == "trustedrouter:p/m")
+        #expect(Disclosure.plannerName(provider: "TrustedRouter", model: "openai/m") == "TrustedRouter (OpenAI model)")
         #expect(BrainLaunch.spec(provider: "DeepSeek", model: "") == "deepseek:deepseek-flash")
         #expect(BrainLaunch.provider(named: "Demo").keyAccount == nil)
     }

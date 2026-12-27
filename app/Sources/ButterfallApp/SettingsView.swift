@@ -132,7 +132,7 @@ struct SettingsView: View {
             Stepper(value: $state.countdown, in: 1...10) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack { Text("Countdown"); Spacer(); Text("\(state.countdown) s").font(T.mono.monospacedDigit()).foregroundStyle(P.ink2) }
-                    Text("How long a confirmation waits. If you don't choose Now, Butterfall does not do it.").font(T.callout).foregroundStyle(P.ink2)
+                    Text("Click Approve before the timer ends. Otherwise the action is cancelled.").font(T.callout).foregroundStyle(P.ink2)
                 }
             }
             Toggle(isOn: $state.driveConsent) {
@@ -209,6 +209,22 @@ struct SettingsView: View {
 
     var models: some View {
         Form {
+            Section(header: FormHeader("Connections")) {
+                HStack {
+                    Image(systemName: "waveform.circle.fill").font(.system(size: 26)).foregroundStyle(P.sky)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(state.provider).font(T.headline)
+                        Text(state.model).font(T.mono).foregroundStyle(P.ink2)
+                    }
+                    Spacer()
+                    statusDot
+                }
+                if ["LM Studio", "vLLM"].contains(state.provider) {
+                    Text(BrainLaunch.provider(named: state.provider).keyHint).font(T.callout)
+                }
+                Button("Voice and microphone") { pane = .voice }
+                Button("Screen sharing and permissions") { pane = .privacy }
+            }
             brainSection
             Section(header: FormHeader("API keys")) {
                 Picker("Key", selection: $keyAccount) {
@@ -391,7 +407,7 @@ struct SettingsView: View {
             }
             Section(header: FormHeader("Hands-free conversation")) {
                 Toggle("Press talk shortcut to keep listening", isOn: $state.handsFreeEnabled)
-                Text("Uses the downloaded local speech model. Pause between requests; speak again while Butterfall works. Escape stops listening and the task. Answers stay written while the microphone is on to avoid feedback. Listening never starts automatically at launch.")
+                Text("Turn on the mic with the talk shortcut. Say “Hey Butterfall” for a response or speak a task directly. Pause between requests. Say “Go to sleep” to wait for the greeting again. Speech stays local. Escape stops the task and closes the mic.")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
             SpeechRecognitionSection(state: state)

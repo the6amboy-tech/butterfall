@@ -39,11 +39,11 @@ import Testing
     }
 
     @Test func standardCountsEventsAtAnyDistance() {
-        // Just below: 2 events in the window. Just above: 3, even with no travel.
+        // Repeated notifications at one position are one sample.
         var a = arbiter(.standard)
         #expect(drift(&a, events: 2, span: 0.2, travel: 500) == .ignore)
         a = arbiter(.standard)
-        #expect(drift(&a, events: 3, span: 0.2, travel: 0) == .interrupt)
+        #expect(drift(&a, events: 3, span: 0.2, travel: 0) == .ignore)
         // The window: 3 events over 0.26 s are not 3 inside 0.25 s.
         a = arbiter(.standard)
         #expect(drift(&a, events: 3, span: 0.26, travel: 100) == .ignore)
@@ -55,7 +55,7 @@ import Testing
         var a = arbiter(.sensitive)
         #expect(drift(&a, events: 1, span: 0, travel: 0) == .ignore)
         a = arbiter(.sensitive)
-        #expect(drift(&a, events: 2, span: 0.2, travel: 0) == .interrupt)
+        #expect(drift(&a, events: 2, span: 0.2, travel: 1) == .interrupt)
         a = arbiter(.sensitive)
         #expect(drift(&a, events: 2, span: 0.26, travel: 50) == .ignore)
     }

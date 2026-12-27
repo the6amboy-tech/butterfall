@@ -1,0 +1,3 @@
+[submodule "vendor/opensky"]
+	path = vendor/opensky
+	url = https://github.com/saadkamal/opensky.git

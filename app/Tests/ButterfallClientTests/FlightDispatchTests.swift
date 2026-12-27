@@ -11,6 +11,19 @@ import Testing
 @Suite(.serialized) struct FlightDispatchTests {
     static let display = DisplayGeometry(id: 1, x: 0, y: 0, widthPt: 1512, heightPt: 982, scale: 1)
 
+    @Test func fastPointerStaysCloseToDriveWithoutChangingOtherSpeeds() {
+        let fast = Theme.Buddy.Speed.fast
+        #expect(fast.duration(for: 50) == 0.045)
+        #expect(fast.duration(for: 800) == 0.1)
+        #expect(fast.duration(for: 3000) == 0.145)
+        #expect(Theme.Buddy.Speed.normal.duration(for: 100) == 0.55)
+        #expect(Theme.Buddy.Speed.slow.duration(for: 540) > 0.9)
+        var short = Flight.plan(from: .zero, to: CGPoint(x: 40, y: 0), at: 0)
+        short.duration = fast.duration(for: 40)
+        #expect(short.trail(at: 0.03).count >= 6)
+        #expect(short.trail(at: 0.05).isEmpty)
+    }
+
     func waitUntil(_ timeout: Double = 2, _ cond: () -> Bool) async {
         let end = Date().addingTimeInterval(timeout)
         while !cond() && Date() < end { try? await Task.sleep(nanoseconds: 5_000_000) }

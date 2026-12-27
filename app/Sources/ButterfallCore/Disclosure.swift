@@ -17,6 +17,7 @@ public enum Disclosure {
         case "deepseek": return "DeepSeek"
         case "dashscope", "qwen", "qwen-omni": return "Alibaba Cloud"
         case "vercel": return "Vercel"
+        case "trustedrouter": return "TrustedRouter"
         case "groq": return "Groq"  // speech-to-text
         case "jev", "typesafe": return "TypeSafe"  // the Jev safety check
         default: return nil
@@ -113,6 +114,10 @@ public enum Disclosure {
         func add(_ name: String?) { if let name, !out.contains(name) { out.append(name) } }
         add(plannerName(provider: provider, model: model))
         if BrainLaunch.provider(named: provider).vendor == "ollama" { add(localServer(baseURL: localBaseURL)) }
+        let vendor = BrainLaunch.provider(named: provider).vendor
+        if vendor != "ollama", let label = selfHosted[vendor] {
+            add(remoteServer(baseURL: baseURL(vendor), label: label))
+        }
         if !voiceLocal, let live = liveProvider, let vendor = live.split(separator: ":").first {
             add(company(vendor: String(vendor)))
         }

@@ -14,7 +14,21 @@
 
 Butterfall is an open-source alternative to OpenAI Skydive for Mac, Windows and Linux. It connects your screen, voice and apps to the model you choose. The macOS app has the full companion interface; Windows and Linux clients remain previews.
 
-This is a source distribution. Build instructions are below. Prebuilt Butterfall installers have not been published; the release workflows are included for maintainers.
+## Download Butterfall
+
+[Release notes](https://github.com/the6amboy-tech/butterfall/releases/tag/v0.3.1) · [SHA-256 checksums](https://github.com/the6amboy-tech/butterfall/releases/download/v0.3.1/SHA256SUMS) · [Source ZIP](https://github.com/the6amboy-tech/butterfall/archive/refs/tags/v0.3.1.zip)
+
+| Platform | Download 0.3.1 | What you get |
+| --- | --- | --- |
+| macOS 14+ · Apple silicon | [Download DMG](https://github.com/the6amboy-tech/butterfall/releases/download/v0.3.1/Butterfall-macOS.dmg) | Menu bar app, local voice, visible Drive cursor and [OpenSky commands](docs/opensky.md) |
+| Windows · x64 | [Download MSI](https://github.com/the6amboy-tech/butterfall/releases/download/v0.3.1/Butterfall-windows-x64.msi) | Preview with Dry-run launcher and app-scoped Background mode in the CLI |
+| Linux · x86-64 | [Download AppImage](https://github.com/the6amboy-tech/butterfall/releases/download/v0.3.1/Butterfall-linux-x86_64.AppImage) | [Native command-line client](clients/README.md) preview |
+
+The Mac build is ad hoc signed and lacks Apple notarization. If macOS blocks it, follow the [source build guide](docs/mac-setup.md). Check the [release notes](docs/release-notes/v0.3.1.md) for known limits and the dependency advisory.
+
+### Try hands-free voice on Mac
+
+Choose a local speech model in **Settings → Voice**, enable hands-free conversation and tap the talk shortcut. Say “Hey Butterfall,” then “Open Calculator.” While the cursor moves, say “Switch to Finder.” Press **Escape** to stop. Commands run in order. “Go to sleep” keeps the mic open locally until you say the greeting again.
 
 ## What it does
 
@@ -37,7 +51,7 @@ cd butterfall
 
 ### macOS app
 
-For a step-by-step walkthrough, see [Run Butterfall on your Mac](docs/mac-setup.md).
+For a step-by-step walkthrough, see [Run Butterfall on your Mac](docs/mac-setup.md). See also [OpenSky commands and workflows](docs/opensky.md).
 
 Apple silicon, macOS 14+, Swift 6 Command Line Tools (`xcode-select --install`):
 
@@ -46,7 +60,7 @@ make app
 open app/build/Butterfall.app
 ```
 
-The app starts its own brain. Pick a provider and enter its key, then grant **Butterfall** Screen Recording, Accessibility and Microphone permissions when prompted. Try Dry-run first. Hold Control-Space to speak, or type a request. Settings and keys use Butterfall's own app identity.
+The app starts its own brain. Pick a provider and enter its key, then grant **Butterfall** Screen Recording, Accessibility and Microphone permissions when prompted. Try Dry-run first. Use your configured talk shortcut or type a request. Settings and keys use Butterfall's own app identity.
 
 ### Python CLI
 

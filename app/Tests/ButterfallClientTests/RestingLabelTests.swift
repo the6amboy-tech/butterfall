@@ -89,4 +89,18 @@ import Testing
         label(s, "Listening")
         #expect(!s.acceptsTakeover)
     }
+
+    @Test func restingLabelPreservesFailureUntilAnotherRequestStarts() throws {
+        let s = session()
+        let model = try #require(s.overlay?.model)
+        label(s, "Thinking")
+        s.handle(Envelope(type: EventType.error, ts: 0, data: ["code": "task", "message": "Local model is unavailable"]))
+        #expect(model.state == .error)
+        let error = model.labelText
+        label(s, "Listening")
+        #expect(!s.acceptsTakeover)
+        #expect(model.state == .error && model.labelText == error)
+        label(s, "Thinking")
+        #expect(model.state == .thinking)
+    }
 }

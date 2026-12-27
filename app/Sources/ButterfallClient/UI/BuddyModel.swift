@@ -96,6 +96,7 @@ public final class BuddyModel: ObservableObject {
     @Published public var bubble: Bubble?
     @Published public var confirm: Confirm?
     @Published public var micLevel: Double = 0
+    @Published public var voiceStatus: String?
     @Published public var ink: [Ink] = []
     @Published public var visible = true
     @Published public private(set) var burstStart: Double?
@@ -192,7 +193,7 @@ public final class BuddyModel: ObservableObject {
     public func requestConfirm(id: String, summary: String, countdown: Double) {
         confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: clock())
         set(state: .waiting, text: "Waiting for you")
-        Announcer.shared.announce("Butterfall wants to \(summary.lowercased()) in \(Int(countdown)) seconds", high: true)
+        Announcer.shared.announce("Butterfall asks \(summary). Approve within \(Int(countdown)) seconds or it will cancel.", high: true)
     }
 
     /// A "no" always counts. A "yes" counts only from the user: never in the

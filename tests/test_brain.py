@@ -67,6 +67,17 @@ def test_a_rejected_line_stops_the_rest_of_its_reply_but_not_the_run():
     assert "The 2 line(s) after the rejected line did not run: 'type \"hello\"'; 'done \"ok\"'" in told
 
 
+def test_repeated_invalid_click_syntax_stops_without_burning_every_turn():
+    from butterfall.brain.loop import REFUSED_TURNS_LIMIT
+
+    brain, provider, backend, _ = make("click 2\n", max_turns=12)
+    result = asyncio.run(brain.run("Calculate two plus two"))
+    assert result.status == "stuck"
+    assert result.turns == len(provider.calls) == REFUSED_TURNS_LIMIT
+    assert "nothing ran" in result.error
+    assert not backend.posted
+
+
 def test_target_decider_sees_the_newest_frame():
     brain, _, _, decider = make('done "ok"\n', verify_done=False)
     brain.cursor = lambda: (50, 30)
@@ -545,3 +556,28 @@ def test_a_change_stamped_with_the_dispatch_time_still_counts_as_a_change():
     _screen_moves_after_each_action(brain)
     result = asyncio.run(brain.run("submit the form"))
     assert result.status == "done" and result.turns == 1 and len(provider.calls) == 1
+
+
+def test_app_relaunch_loop_stops_before_dependent_keys_even_when_screen_moves(monkeypatch):
+    from brain_host import as_brain_host
+    from butterfall.act.executor import ExecResult
+
+    as_brain_host(monkeypatch, "macos")
+
+    brain, _, _, _ = _live(
+        ['open "TextEdit"\nwait 1\n', 'open "TextEdit"\n', 'open "textedit"\npress cmd+s\n'],
+        app_client=True,
+        platform="macos",
+        replan_check=False,
+    )
+    ran = []
+
+    async def execute(cmd, frame):
+        ran.append(cmd.verb)
+        return ExecResult(cmd, opened_kind="app" if cmd.verb == "open" else None)
+
+    brain.executor.execute = execute
+    _screen_moves_after_each_action(brain)
+    result = asyncio.run(brain.run("edit note"))
+    assert ran.count("open") == 2 and "press" not in ran
+    assert result.status == "stopped" and "same app twice" in result.summary

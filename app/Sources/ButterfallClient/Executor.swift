@@ -1049,3 +1049,41 @@ public final class Executor {
         return names
     }
 }
+
+extension Executor {
+    /// Refuse a moved keypad, a covering window or a focus change. The
+    /// system-wide hit test, unlike an app-scoped lookup, sees occlusion.
+    func calculatorTarget(_ command: Command, mapping: Mapping?, key: String) -> Bool {
+        guard mode == .drive, held.isEmpty,
+              case .click(let x, let y, .left, 1) = command, let m = mapping,
+              let app = Apps.frontmost, app.bundleIdentifier == "com.apple.calculator" else { return false }
+        let point = m.toGlobal(Double(x), Double(y))
+        let root = AXNode.systemWide
+        AXUIElementSetMessagingTimeout(root.element, 0.15)
+        guard let button = root.element(at: CGPoint(x: point.x, y: point.y)),
+              button.pid == app.processIdentifier, button.role == "AXButton",
+              button.enabled, !key.isEmpty, button.title == key || button.label == key else { return false }
+        return frontmostPID() == app.processIdentifier
+    }
+}
+
+
+extension Executor {
+    /// Verify at posting time as the UI could have changed during confirmation.
+    func namedTarget(_ command: Command, mapping: Mapping?, target: [String]) -> Bool {
+        guard mode == .drive, held.isEmpty, target.count == 3, !target[2].isEmpty,
+              case .click(let x, let y, .left, 1) = command, let m = mapping,
+              let app = Apps.frontmost, AXSearch.windowToken(app) == target[0] else { return false }
+        let p = m.toGlobal(Double(x), Double(y))
+        let root = AXNode.systemWide
+        AXUIElementSetMessagingTimeout(root.element, 0.15)
+        guard let hit = root.element(at: CGPoint(x: p.x, y: p.y)),
+              hit.pid == app.processIdentifier, hit.enabled, hit.role == target[1],
+              hit.title == target[2] || hit.label == target[2],
+              let window = hit.node(kAXWindowAttribute),
+              let current = AXNode.application(pid: hit.pid).node(kAXFocusedWindowAttribute),
+              CFEqual(current.element, window.element),
+              AXSearch.windowToken(app) == target[0] else { return false }
+        return frontmostPID() == hit.pid
+    }
+}

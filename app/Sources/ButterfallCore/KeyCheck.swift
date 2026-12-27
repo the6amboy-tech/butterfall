@@ -31,7 +31,7 @@ public enum KeyCheck {
             case .limited: return "Key accepted and saved, but the company says it is over its limit or out of credit."
             case .refused: return "The company refused this key. Check it and paste it again."
             case .unreachable: return "Could not check the key (no connection?). Save it anyway, or try again."
-            case .notVerified: return "Saved in the Keychain, not verified: your custom base URL could not confirm the key."
+            case .notVerified: return "Saved in your Keychain. This connection could not verify the key."
             }
         }
     }
@@ -94,6 +94,8 @@ public enum KeyCheck {
     public static func plan(provider: String, key: String, baseURL: String? = nil,
                             allowCleartext: Bool = false) -> Plan {
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A successful public catalog request cannot verify a gateway key.
+        if !k.isEmpty && ["Vercel", "TrustedRouter"].contains(provider) { return .saveUnchecked }
         guard !k.isEmpty, let r = route(provider) else { return .none }
         let custom = baseURL?.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "/")) ?? ""

@@ -8,7 +8,15 @@ public struct HandsFreeSpeech {
     private var utterance = Data()
     private var voiced = 0
     private var quiet = 0
+    private var noiseFloor = 0.0
+    private var peak = 0.0
+    private var steadyFrames = 0
+    private var steadyLow = 0.0
+    private var steadyHigh = 0.0
     private let frameBytes = 1920 // 40 ms
+    /// Once speech qualifies, the local recognizer can process the prefix
+    /// while we wait for the endpoint. Only a completed phrase may act.
+    public var qualifiedPrefix: Data? { voiced >= 6 ? utterance : nil }
     public init() {}
     public mutating func reset() { self = Self() }
 
@@ -25,7 +33,8 @@ public struct HandsFreeSpeech {
                     sum += v * v
                 }
             }
-            let speech = (sum / 960).squareRoot() >= 0.008
+            let level = (sum / 960).squareRoot()
+            let speech = level >= max(0.008, noiseFloor * 4)
             if utterance.isEmpty {
                 if !speech {
                     preRoll.append(frame)
@@ -36,13 +45,32 @@ public struct HandsFreeSpeech {
                 preRoll = Data()
             }
             utterance.append(frame)
+            if speech { peak = max(peak, level) }
             if speech { voiced += 1; quiet = 0 } else { quiet += 1 }
+            // Match the brain's noise-escape rule: steady room noise well
+            // below the voice must not hold a phrase open for the 20 s cap.
+            if speech && level < peak * 0.316 {
+                let lo = min(steadyLow, level), hi = max(steadyHigh, level)
+                if steadyFrames > 0 && hi <= lo * 2 {
+                    steadyLow = lo; steadyHigh = hi; steadyFrames += 1
+                } else {
+                    steadyLow = level; steadyHigh = level; steadyFrames = 1
+                }
+            } else if speech {
+                steadyFrames = 0
+            }
+            let noiseEscape = steadyFrames >= 19 // 760 ms, at least 10 dB below speech
+            if noiseEscape { noiseFloor = max(noiseFloor, steadyHigh) }
             // 640 ms to finish a phrase, at least 240 ms of speech, 20 s cap.
-            if quiet >= 16 || utterance.count >= frameBytes * 500 {
+            if quiet >= 16 || noiseEscape || utterance.count >= frameBytes * 500 {
                 if voiced >= 6 { ready.append(utterance) }
                 utterance = Data()
                 voiced = 0
                 quiet = 0
+                peak = 0
+                steadyFrames = 0
+                steadyLow = 0
+                steadyHigh = 0
             }
         }
         return ready

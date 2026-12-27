@@ -140,3 +140,11 @@ def is_stop(text: str) -> bool:
     # "stop, stop" / "arrête arrête"
     parts = s.split()
     return len(parts) in (2, 3) and len(set(parts)) == 1 and parts[0] in _STOP_WORDS
+
+
+def replacement_request(text: str) -> str | None:
+    """A deliberate spoken change of task, never an embedded or quoted word."""
+    match = re.fullmatch(r"(?:instead|change (?:the )?task to)[,:]? (.+)", text, re.I)
+    if match and not re.match(r"of\b", match[1], re.I) and any(c.isalnum() for c in match[1]):
+        return match[1]
+    return None

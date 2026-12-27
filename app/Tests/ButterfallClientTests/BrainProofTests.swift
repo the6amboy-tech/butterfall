@@ -7,6 +7,26 @@ import Testing
 /// without sending it. A program that answers on the brain's port without
 /// the token gets no frame, no state and no input from the app.
 @Suite struct BrainProofTests {
+    @Test func stationaryEditorReissuesOneSettledFocusReport() {
+        var refresh = ClientSession.FocusRefresh()
+        #expect(refresh.consume(readAt: 10, matchesCommand: true, hasFocus: true) == false)
+        refresh.commandFinished(at: 10)
+        #expect(refresh.consume(readAt: 11, matchesCommand: true, hasFocus: true) == false)
+        #expect(refresh.consume(readAt: 12, matchesCommand: false, hasFocus: true) == false)
+        #expect(refresh.consume(readAt: 12, matchesCommand: true, hasFocus: false) == false)
+        #expect(refresh.consume(readAt: 12, matchesCommand: true, hasFocus: true) == true)
+        #expect(refresh.consume(readAt: 13, matchesCommand: true, hasFocus: true) == false)
+    }
+
+    @Test func newCommandRestartsFocusSettlingEvenWithTheSameSelection() {
+        var refresh = ClientSession.FocusRefresh()
+        refresh.commandFinished(at: 0)
+        refresh.commandFinished(at: 1)
+        #expect(refresh.consume(readAt: nil, matchesCommand: true, hasFocus: true) == false)
+        #expect(refresh.consume(readAt: 2, matchesCommand: true, hasFocus: true) == false)
+        #expect(refresh.consume(readAt: 2.5, matchesCommand: true, hasFocus: true) == true)
+    }
+
     static let token = "test-owner-token-" + String(repeating: "0", count: 32)
     final class Box<T> { var value: T; init(_ v: T) { value = v } }
 

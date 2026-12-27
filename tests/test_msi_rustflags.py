@@ -22,6 +22,7 @@ def test_msi_restores_rustflags(tmp_path, original, outcome):
     script = tmp_path / SCRIPT
     script.parent.mkdir(parents=True)
     shutil.copyfile(REPO / SCRIPT, script)
+    shutil.copyfile((REPO / SCRIPT).with_name("Butterfall.ico"), script.with_name("Butterfall.ico"))
     (tmp_path / CHECK_MSI).parent.mkdir(parents=True)
     shutil.copyfile(REPO / CHECK_MSI, tmp_path / CHECK_MSI)
     client = tmp_path / "clients/target/release/butterfall-windows.exe"
@@ -47,7 +48,7 @@ def test_msi_restores_rustflags(tmp_path, original, outcome):
     function Invoke-WebRequest { throw 'stopped before download' }
     $expected = @{ success = 'stopped before download'; failure = 'cargo build failed'; throw = 'cannot start cargo' }
     try {
-        & .\clients\windows\packaging\build-msi.ps1 -PythonUrl offline -PythonSha256 ('0' * 64)
+        & .\clients\windows\packaging\build-msi.ps1 -PythonSha256 ('0' * 64)
     } catch {
         if ($_.Exception.Message -ne $expected[$env:CARGO_OUTCOME]) { throw }
         if ($observed -notlike '*--remap-path-prefix=*=butterfall*--remap-path-prefix=*=cargo*') {

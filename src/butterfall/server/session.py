@@ -15,13 +15,13 @@ from io import BytesIO
 
 from PIL import Image
 
-from .. import draw, instant
+from .. import draw, instant, sky
 from ..app_notes import AppNotes
 from ..audio import local_speech
 from ..audio.local_speech import LocalSpeechError, is_local
 from ..audio.early import EarlyTranscriber, early_enabled
 from ..audio.stt import AudioTooLong, MissingSTTKey, SpeechOff, make_stt, voice_stays_local
-from ..audio.utterance import clean_transcript, heard_speech, is_stop
+from ..audio.utterance import clean_transcript, heard_speech, is_stop, replacement_request
 from ..brain import BrainConfig
 from ..brain.loop import REFUSED_STUCK
 from ..brain.prompt import BACKGROUND_HINT
@@ -42,7 +42,7 @@ from ..tasks.routines import Recording
 from ..elements import ElementStore
 from ..types import Frame
 from .dispatch import DryRunOnly, MissingKey, SessionBrain, WireGate, WireSink, scripted
-from . import routines
+from . import calculator, routines, sky_controls, sky_workflows
 
 HEADER = struct.Struct(">BdI")
 OVERLAY_CHARS = 40  # the app's overlay label (CompanionNotice.limit)
@@ -55,6 +55,9 @@ WARM_VENDORS = {"chatgpt", "codex"}
 TASK_HISTORY = 6  # earlier requests and how they ended, for follow-ups ("that game", "under that")
 HISTORY_TTL_S = 30 * 60  # an earlier task is context for half an hour
 MAX_MEMORY_CHARS = 2000
+# Bound simultaneous backlog, never the number of turns in a conversation.
+VOICE_BACKLOG = 3
+VOICE_MAX_AGE = 45
 
 
 class LiveStartError(ValueError):
@@ -310,6 +313,14 @@ class Session:
         self.fresh_after = None
         self.capture = None
         self.transcription = None
+        self.voice_worker = None
+        self.voice_clips = deque()
+        self.followups = deque()
+        self.voice_turn = None
+        self.voice_epoch = 0
+        self.standby = False
+        self.sky_numbers = None
+        self.sky_lesson = None
         # Transcribes push to talk in the pause before the keys are released
         # (audio/early.py); one per recording, handed to listen() at the end.
         # It only transcribes: nothing is planned or run before the release.
@@ -413,6 +424,9 @@ class Session:
             await self.ws.send(HEADER.pack(kind, self.clock.now(), self.media_seq) + payload)
 
     async def label(self, value):
+        if value == "Waiting for you" and self.voice_turn is not None:
+            # Never carry an earlier instruction across a confirmation.
+            self.clear_voice_queue()
         if value in ("Paused", "Listening"):
             self.held.clear()
         if value != self.status:
@@ -501,6 +515,7 @@ class Session:
             # Speech-to-text runs on this Mac (whisper-local): the app says
             # "your voice stays on this Mac" only when its brain reports this.
             voice_local=voice_stays_local(self.cfg),
+            **({"audio_cancel": True} if "audio.cancel" in self.capabilities else {}),
             **({"routines": True} if "routines" in self.capabilities else {}),
             **({"owner_proof": self.owner_proof} if self.owner_proof else {}),
         )
@@ -647,8 +662,92 @@ class Session:
         tags dropped, a stop word stops, anything else is the user's task)."""
         await self.listen(b"", transcript=text)
 
-    async def listen(self, pcm, early=None, transcript: str | None = None):
+    def clear_voice_queue(self):
+        self.voice_epoch += 1
+        self.followups.clear()
+        self.voice_turn = None
+        while self.voice_clips:
+            clip = self.voice_clips.popleft()
+            if clip[1] is not None:
+                clip[1].cancel()
+
+    async def recognize_phrases(self):
+        # Keep the recognizer free to hear "stop" and "instead" during a task.
+        # Only one decoder consumes completed phrases, in microphone order.
+        while self.voice_clips:
+            pcm, early, pointer, created, epoch = self.voice_clips.popleft()
+            await self.listen(pcm, early, voice=(pointer, created, epoch))
+
+    async def queue_followup(self, text, created):
+        if (
+            self.current != self.voice_turn
+            or self.voice_turn is None
+            or self.current not in self.user_tasks
+            or self.stopping
+            or self.acting
+            or self.live
+            or self.status == "Waiting for you"
+        ):
+            raise ValueError("Finish the current request first.")
+        if len(self.followups) >= VOICE_BACKLOG:
+            raise ValueError("Queue full. Repeat that request later.")
+        # Direct pointer and keyboard shortcuts depend on the app and field
+        # focused at speech time. Never replay those on a different screen.
+        # Include browser-only shortcuts in this refusal check even if the
+        # current app isn't a browser. start() always uses the live target.
+        intent = instant.match(
+            text,
+            platform=self.platform,
+            app="Safari",
+            last_scroll=self.last_scroll,
+            now=self.clock.now(),
+            allow_app_switch=True,
+        )
+        # The same focus-dependent restrictions apply to imported shortcuts.
+        if (
+            sky_controls.match(text)
+            or (sky.app_request(text) or ("",))[0] == "close"
+            or sky_workflows.match(text, False)
+            or any(cmd and cmd.kind != "open" for cmd in (intent, sky.shortcut(text, None, template=True)))
+        ):
+            raise ValueError("Repeat that when the cursor is free.")
+        self.followups.append((text, created, self.mode))
+        if self.status in ("Working", "Thinking"):
+            await self.emit(
+                "computer.label.updated", label=self.status, detail=f"Queued follow-ups · {len(self.followups)}"
+            )
+
+    async def advance_voice(self, task_id):
+        # Last operation of the planner and instant jobs, after task updates,
+        # key release and the resting label. Carry on only after success.
+        if self.voice_turn != task_id or self.job is not asyncio.current_task():
+            return
+        self.voice_turn = None
+        if task_id in self.stopped or task_id in self.asked or self.guard_tripped() or self.stopping:
+            self.clear_voice_queue()
+            return
+        if not self.followups:
+            return
+        text, created, mode = self.followups.popleft()
+        if mode != self.mode or self.clock.now() - created > VOICE_MAX_AGE or self.frame_hold() is not None:
+            self.clear_voice_queue()
+            await self.emit("error", code="audio_busy", message="Screen or timing changed. Please repeat.")
+            return
+        # start() takes the turn synchronously. Read a fresh frame for each
+        # subsequent goal, never the previous goal's cursor coordinates.
+        self.job = None
+        self.request_pointer = None
+        self.fresh_after = self.clock.now()
         try:
+            await self.start(text, user=True)
+            self.voice_turn = self.current
+        except Exception as exc:
+            self.clear_voice_queue()
+            await self.audio_error("Follow-up could not start.", error_text(exc))
+
+    async def listen(self, pcm, early=None, transcript: str | None = None, *, voice=None):
+        try:
+            original = self.current
             failure = None
             text = transcript
             if text is None and early is not None:
@@ -667,14 +766,78 @@ class Session:
                 await self.emit("error", code="audio", message="No speech heard")
                 return
             failure = "Speech recognized. Task did not start."
-            if is_stop(text):
+            addressed, text = sky.address(text)
+            if voice is not None and voice[2] != self.voice_epoch:
+                return
+            if is_stop(text) or sky.stop(text):
+                close_mic = sky.clean(text) == "stop listening"
                 # "stop", "arrête", "توقف" ...: stop like Esc twice, even while
                 # a task runs (a new task would only be refused as busy).
                 failure = "Heard stop. Could not stop the task."
                 await self.stop()
+                if close_mic:
+                    await self.emit("computer.label.updated", label="Paused", detail="Microphone off")
                 return
+            if voice is not None:
+                pointer, created, epoch = voice
+                if epoch != self.voice_epoch:
+                    return
+                if self.clock.now() - created > VOICE_MAX_AGE:
+                    await self.emit("error", code="audio_busy", message="Phrase expired. Please repeat.")
+                    return
+            if self.status == "Waiting for you":
+                return  # ambient speech must never answer or dismiss a confirmation
+            if voice is not None and sky.normalize(text) in ("go to sleep", "wait for hey butterfall"):
+                self.standby = True
+                self.clear_voice_queue()
+                await self.emit("computer.label.updated", label=self.status, detail="Say Hey Butterfall")
+                return
+            if addressed:
+                self.standby = False
+                if not text or sky.normalize(text) in ("are you there", "can you hear me"):
+                    await self.emit("computer.label.updated", label=self.status, detail="I'm listening")
+                    return
+            if voice is not None and self.standby:
+                await self.emit("computer.label.updated", label=self.status, detail="Say Hey Butterfall")
+                return
+            if resolve_platform(self.platform) == "macos":
+                text = sky.correct_speech(text)
+            # Only an explicit voice correction may preempt a user task.
+            # Never redirect a different task, a pending confirmation, Live,
+            # or another client's work. Stop drains the old job and sends
+            # Paused (clears native input); fresh() requires a new frame.
+            replacement = replacement_request(text)
+            if replacement and (
+                original is not None
+                and original == self.current
+                and original in self.user_tasks
+                and self.job is not None
+                and not self.job.done()
+                and self.status in ("Thinking", "Working")
+                and self.live is None
+                and not self.stopping
+                and not self.acting
+                and not self.guard_tripped()
+            ):
+                self.tasks.note("Replaced by a spoken correction.", original)
+                await self.stop()
+                if is_stop(replacement):
+                    return
+                text = replacement
             if not self.guard_tripped():
+                if voice is not None:
+                    if self.status == "Waiting for you":
+                        return  # never displace a native confirmation with an error
+                    if self.turn_busy():
+                        try:
+                            await self.queue_followup(text, created)
+                        except ValueError as exc:
+                            await self.emit("error", code="audio_busy", message=str(exc))
+                        return
+                    self.request_pointer = pointer
                 await self.start(text, user=True)  # spoken by the user
+                if voice is not None:
+                    self.voice_turn = self.current
         except MissingSTTKey as exc:
             await self.audio_error(
                 _fit(
@@ -764,6 +927,15 @@ class Session:
                 # Readers wake on a push; this frame may only match now that
                 # its capture time is known (_settle, ring.shows_after).
                 self.ring.notify()
+            case "input.audio.cancel":
+                # Discard a partial phrase without submitting it or cancelling
+                # an unrelated active task when listening is toggled off.
+                self.drop_audio()
+                self.audio_overflow = False
+                self.clear_voice_queue()
+                if self.voice_worker and not self.voice_worker.done() and not self.stopping:
+                    self.voice_worker.cancel()
+                    await asyncio.gather(self.voice_worker, return_exceptions=True)
             case "input.audio.end":
                 if self.audio_overflow:
                     self.audio_overflow = False
@@ -773,6 +945,29 @@ class Session:
                         f"That push to talk ran past {MAX_TALK_S} s, the most Butterfall transcribes at a "
                         "time. Nothing was sent. Say it in shorter parts, or type it.",
                     )
+                    return
+                if (
+                    d.get("hands_free") is True
+                    and "audio.cancel" in self.capabilities
+                    and voice_stays_local(self.cfg)
+                    and self.live is None
+                    and self.audio
+                ):
+                    if len(self.voice_clips) >= VOICE_BACKLOG or (
+                        self.transcription
+                        and not self.transcription.done()
+                        and self.transcription is not self.voice_worker
+                    ):
+                        self.drop_audio()
+                        await self.emit("error", code="audio_busy", message="Speech queue full. Please repeat.")
+                        return
+                    self.voice_clips.append(
+                        (bytes(self.audio), self.early, _point(d.get("pointer")), self.clock.now(), self.voice_epoch)
+                    )
+                    self.early = None
+                    self.audio.clear()
+                    if not self.voice_worker or self.voice_worker.done():
+                        self.transcription = self.voice_worker = asyncio.create_task(self.recognize_phrases())
                     return
                 # Both are ordinary at the talk keys, not protocol errors: a
                 # tap shorter than the mic's start-up sends no PCM, and a
@@ -811,7 +1006,7 @@ class Session:
                     self.request_pointer = _point(d.get("pointer"))
                     # Typed by the user, unless it is a History replay: a replayed
                     # title may be model text, so it never becomes a user task.
-                    await self.start(d["text"], user=not replay)
+                    await self.start(d["text"], user=not replay, typed=not replay)
             case "client.state":
                 held = d.get("held", [])
                 if not isinstance(held, list) or not all(isinstance(k, str) for k in held):
@@ -843,6 +1038,27 @@ class Session:
                 if d["confirm_id"] != getattr(self, "cmd_id", None):
                     self.resolve(d["confirm_id"], d["approved"] is True)
             case "computer.input.nack":
+                if self.current:
+                    reason = (
+                        "Stopped by Escape or the Stop button."
+                        if d.get("scope") == "escape"
+                        else "Stopped because mouse or keyboard input took control."
+                    )
+                    if d.get("scope") == "user-input":
+                        kind = {
+                            "scroll": "scrolling",
+                            "keyDown": "a key press",
+                            "flagsChanged": "a modifier key",
+                            "mouseMove": "pointer movement",
+                            "mouseDown": "a mouse click",
+                            "mouseDrag": "a drag",
+                        }.get(str(d.get("input_kind")))
+                        if kind:
+                            reason = f"Drive stopped after {kind}. Let go of the controls and repeat the request."
+                    elif d.get("scope") == "permission":
+                        reason = "Drive stopped because a permission changed."
+                    self.tasks.note(reason, self.current)
+                    log(f"task {self.current}: {reason}")
                 await self.stop()
                 if d.get("scope") == "escape":
                     await self.live_stop()  # Esc twice ends the live session too
@@ -1093,7 +1309,7 @@ class Session:
             envs = self.cfg.key_envs.get(vendor) or [vendor.upper() + "_API_KEY"]
             raise MissingKey(vendor, envs[0], self.platform)
 
-    async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False):
+    async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False, *, typed=False):
         """user=True only for tasks the user started in the app (typed, spoken,
         re-activated user task): their origin is "user" and the app may
         remember them. Live delegation, MCP clients and model-added tasks are not."""
@@ -1101,6 +1317,16 @@ class Session:
         if not text.strip():
             raise ValueError("empty task")
         self.validate_mode(mode or self.mode)
+        # Workflow inputs are always local, including malformed or missing
+        # names. Never dispatch definitions, arguments or drafts to a model.
+        mac = not self.local and resolve_platform(self.platform) == "macos"
+        desktop = mac and not self.target_app and self.capture_mode == "screen" and (mode or self.mode) == "drive"
+        if mac and (request := sky_workflows.match(text, typed)):
+            if not user or not self.owner or not desktop or key is not None or provider is not None:
+                raise ValueError("Use the local Mac app in whole-screen Drive for workflows.")
+            return self.start_instant("Local workflow", request, mode, decider, user=user)
+        if not (typed and user and desktop):
+            self.sky_lesson = None
         routine = None
         if user and key is None and provider is None:
             routine = routines.match(self.routines, text)
@@ -1116,11 +1342,46 @@ class Session:
             # the app the client reports in front (None when it does not say).
             front = self.state.get("frontmost_app")
             app = self.target_app or (front if isinstance(front, str) else None)
+            if (
+                (mode or self.mode) == "drive"
+                and resolve_platform(self.platform) == "macos"
+                and not self.local
+                and not self.target_app
+                and self.capture_mode == "screen"
+                and {"calculator.keys", "ax.query"} <= self.capabilities
+                and (calc := calculator.match(text))
+            ):
+                return self.start_instant(text, calc, mode, decider, user=user)
             intent = instant.match(
-                text, last_scroll=self.last_scroll, now=self.clock.now(), platform=self.platform, app=app
+                text,
+                last_scroll=self.last_scroll,
+                now=self.clock.now(),
+                platform=self.platform,
+                app=app,
+                allow_app_switch=(mode or self.mode) == "drive"
+                and not self.target_app
+                and self.capture_mode == "screen",
             )
+            if (mode or self.mode) == "dry-run" and not self.local and self.platform in ("windows", "linux"):
+                intent = sky.preview_shortcut(text) or intent
+            if desktop:
+                if self.owner and user and (target := sky.app_request(text)):
+                    action, name = target
+                    if action == "open":
+                        intent = instant.Intent("open", text=name)
+                    elif "app.close" in self.capabilities:
+                        return self.start_instant(text, sky_controls.Local("close", name), mode, decider, user=True)
+                if self.owner and (special := sky_controls.match(text)):
+                    if special.op in ("number", "capture") and not user:
+                        raise ValueError("This control requires a direct user request.")
+                    return self.start_instant(text, special, mode, decider, user=user)
+                # Keep existing scroll distances and conventions. Normalize
+                # app/folder aliases before the generic open matcher wins.
+                if intent is None or intent.kind == "open":
+                    intent = sky.shortcut(text, app) or intent
             if intent is not None:
                 return self.start_instant(text, intent, mode, decider, user=user)
+        self.sky_lesson = None
         self.require_key(provider or self.cfg.provider)
         # A scripted planner (fake:demo and friends) replays fixed clicks and
         # keys without looking at the screen: never let them reach a real app.
@@ -1298,6 +1559,7 @@ class Session:
         self.current = None
         await self.publish_tasks(t.id, candidate)
         await self.label("Listening")
+        await self.advance_voice(t.id)
 
     async def task_crashed(self, t, exc: Exception) -> None:
         """An unexpected exception ended the task: name it instead of a bare "Task failed"."""
@@ -1346,6 +1608,20 @@ class Session:
         p = self.request_pointer
         return instant.pointer_in_frame(p["x"], p["y"], frame, self.displays) if p else None
 
+    async def wait_for_text_focus(self, b):
+        """A shortcut can finish before the next trusted editor focus report."""
+        app = b.frontmost_app()
+        if not app or self.mode != "drive" or self.target_app or "controls.named" not in self.capabilities:
+            return
+        if not self.focus_moved_serial or time.monotonic() - self.focus_moved_t > 2.6:
+            return
+        while b.client_focus() is None and time.monotonic() - self.focus_moved_t < 2.6:
+            if b.interrupted.is_set() or b.killswitch.stopped or self.stopping or self.frame_hold():
+                raise instant.InstantError("Stopped before typing.")
+            await asyncio.sleep(0.05)
+            if b.frontmost_app() != app:
+                raise instant.InstantError("App changed before typing. Check the window and try again.")
+
     async def run_instant(self, t, intent, decider=None):
         """The matched lines go through the same safety gate, mode checks and
         client acknowledgements as a model's lines; no model is called."""
@@ -1361,9 +1637,23 @@ class Session:
                 frame = self.ring.newest() or await self.ring.wait_first()
                 if frame is None:
                     raise instant.InstantError("No screen frame yet: Butterfall needs Screen Recording to act.")
-                lines = instant.plan(intent, frame.width, frame.height, self.pointer_px(frame))
                 await self.publish_tasks()
-                await b.raw(lines)
+                if isinstance(intent, (sky_controls.Local, sky_workflows.Workflow)):
+                    driver = sky_controls if isinstance(intent, sky_controls.Local) else sky_workflows
+                    summary = await driver.run(self, b, intent)
+                    self.tasks.note(summary, t.id)
+                    # Show the response even if voice output is disabled.
+                    await sky_controls.execute(b, ["say " + quote(summary[:350]), "done " + quote(summary[:180])])
+                    lines = b.confirmed
+                elif isinstance(intent, calculator.Calculation):
+                    summary = await calculator.run(self, b, intent)
+                    self.tasks.note(summary, t.id)
+                    lines = b.confirmed
+                else:
+                    if intent.kind == "type":
+                        await self.wait_for_text_focus(b)
+                    lines = instant.plan(intent, frame.width, frame.height, self.pointer_px(frame))
+                    await b.raw(lines)
                 failed = [m for m in b.timings if m.extra.get("error") or m.extra.get("verdict") == "deny"]
                 ran = not failed and len(b.timings) >= len(lines)
                 # A scroll the client accepted can still move nothing (the
@@ -1372,7 +1662,8 @@ class Session:
                 moved = True
                 if ran and intent.kind in ("scroll", "repeat") and not b.cfg.dry_run:
                     moved = await b.screen_moved()
-            self.tasks.note("instant: " + "; ".join(b.confirmed), t.id)
+            if not isinstance(intent, sky_workflows.Workflow):
+                self.tasks.note("instant: " + "; ".join(b.confirmed), t.id)
             if ran and moved is not True:
                 self.stopped.add(t.id)
                 status = "no_change" if moved is False else "unchecked"
@@ -1417,12 +1708,18 @@ class Session:
             status = "error"
             await self.task_crashed(t, exc)
         finally:
+            if self.sky_lesson and not isinstance(intent, sky_workflows.Workflow):
+                if status == "done" and t.id in self.user_tasks:
+                    sky_workflows.record(self, intent, t.title)
+                else:
+                    self.sky_lesson = None
             if self.telemetry:
                 self._log_instant(intent.kind, status, b.timings if b else ())
         self.tasks.done(t.id)
         self.current = None
         await self.publish_tasks()
         await self.label("Listening")
+        await self.advance_voice(t.id)
 
     def _log_instant(self, kind, status, timings):
         # Omit arguments, client errors and the placeholder model timestamps from raw().
@@ -1660,10 +1957,14 @@ class Session:
         return self.job
 
     async def stop(self, notify=True):
+        self.standby = False
         self.stopping = True
         try:
             cancelled = []
             tools = []
+            self.clear_voice_queue()
+            self.sky_numbers = None
+            self.sky_lesson = None
             self.drop_audio()
             self.audio_overflow = False
             if self.live is not None:

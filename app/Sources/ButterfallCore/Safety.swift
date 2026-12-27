@@ -115,7 +115,7 @@ public struct InputArbiter: Sendable {
     }
 
     /// Use the motion rule of `t`. `.standard` is the rule above with its
-    /// defaults (3 events in 0.25 s, any distance).
+    /// defaults (3 distinct positions in 0.25 s).
     public mutating func apply(_ t: PointerTolerance) {
         moveThreshold = t.moveThreshold
         moveWindow = t.moveWindow
@@ -123,7 +123,12 @@ public struct InputArbiter: Sendable {
         moves.removeAll()
     }
 
+    public mutating func resetMotion() { moves.removeAll(keepingCapacity: true) }
+
     public mutating func observe(_ e: ObservedInput, agentBusy: Bool) -> Decision {
+        // Motion from a previous task or an injected pointer flight must
+        // never contribute to the next user gesture.
+        if !agentBusy || (e.isOurs && e.kind == .mouseMove) { resetMotion() }
         if e.isOurs { return .ignore }
         if e.kind == .flagsChanged, let f = e.flags {
             let unchanged = f == lastFlags
@@ -141,7 +146,10 @@ public struct InputArbiter: Sendable {
         case .keyDown, .mouseDown, .scroll, .mouseDrag, .flagsChanged:
             return .interrupt
         case .mouseMove:
-            moves = moves.filter { e.time - $0.time <= moveWindow } + [(e.time, e.x, e.y)]
+            moves.removeAll { e.time < $0.time || e.time - $0.time > moveWindow }
+            if let x = e.x, let y = e.y, let previous = moves.last,
+               previous.x == x && previous.y == y { return .ignore }
+            moves.append((e.time, e.x, e.y))
             guard moves.count >= moveThreshold else { return .ignore }
             guard minTravel > 0, let a = moves.first, let ax = a.x, let ay = a.y, let bx = e.x, let by = e.y else {
                 return .interrupt
@@ -159,7 +167,7 @@ public struct InputArbiter: Sendable {
 /// Gamepad and assistive pointers (head pointers, joysticks, eye trackers)
 /// drift and jitter by themselves, which Standard can read as a takeover.
 ///
-/// - `standard` (default): 3 motion events within 0.25 s, any distance:
+/// - `standard` (default): 3 changes of position within 0.25 s:
 ///   exactly the rule before this setting existed.
 /// - `sensitive`: 2 motion events within 0.25 s.
 /// - `assistive`: 3 motion events within 0.5 s that also travel at least

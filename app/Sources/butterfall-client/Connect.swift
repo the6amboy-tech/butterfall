@@ -128,7 +128,7 @@ enum Connect {
 
 /// `butterfall-client doctor`: permissions, displays, keyboard layout. Prompts for nothing.
 enum Doctor {
-    static func run() {
+    static func run(watchInput: Double = 0, windowAt: String? = nil) {
         func line(_ k: String, _ ok: Bool, _ note: String = "") { print("\(ok ? "ok  " : "MISS") \(k)\(note.isEmpty ? "" : "  (\(note))")") }
         line("Screen Recording", CGPreflightScreenCaptureAccess())
         line("Accessibility", AXPermission.trusted)
@@ -140,6 +140,36 @@ enum Doctor {
             let m = Displays.mapping(for: d)
             print("     display \(d.id): \(Int(d.widthPt))x\(Int(d.heightPt)) pt @\(d.scale)x origin \(Int(d.x)),\(Int(d.y)) -> frames \(m.shotW)x\(m.shotH)")
         }
+        let pointer = Displays.pointer
+        print("     pointer: \(Int(pointer.x)),\(Int(pointer.y)) global points")
         print("     keyboard layout: \(KeyboardLayout.shared.currentLayoutID)  'a' -> key \(KeyboardLayout.shared.keyCode(for: "a").map(String.init) ?? "?")")
+        if let windowAt {
+            let xy = windowAt.split(separator: ",").compactMap { Double($0) }
+            if xy.count == 2, let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
+                if let hit = AXNode(AXUIElementCreateSystemWide()).element(at: CGPoint(x: xy[0], y: xy[1])) {
+                    print("     accessibility hit: pid \(hit.pid), role \(hit.role)")
+                }
+                for w in windows {
+                    guard let b = w[kCGWindowBounds as String] as? [String: CGFloat],
+                          CGRect(x: b["X"] ?? 0, y: b["Y"] ?? 0, width: b["Width"] ?? 0, height: b["Height"] ?? 0).contains(CGPoint(x: xy[0], y: xy[1])),
+                          (w[kCGWindowAlpha as String] as? Double ?? 1) > 0 else { continue }
+                    print("     window at point: \(w[kCGWindowOwnerName as String] ?? "unknown"), pid \(w[kCGWindowOwnerPID as String] ?? "?"), layer \(w[kCGWindowLayer as String] ?? "?")")
+                }
+            }
+        }
+        if watchInput > 0 {
+            // Diagnose takeover without recording keys, text or pointer coordinates.
+            let tap = UserInputTap(clock: SessionClock())
+            tap.tolerance = .assistive
+            tap.agentBusy = { true }
+            tap.onTakeoverSource = { kind, pid in
+                print("takeover input: \(kind.rawValue), source process \(pid)")
+                fflush(stdout)
+            }
+            guard tap.start() else { print("input watch unavailable"); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + min(watchInput, 120)) { tap.stop(); exit(0) }
+            withExtendedLifetime(tap) { NSApplication.shared.run() }
+            tap.stop()
+        }
     }
 }

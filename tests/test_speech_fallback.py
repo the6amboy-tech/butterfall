@@ -169,8 +169,8 @@ def _receive(data, pointer_before=None):
         async def emit(kind, **d):
             events.append((kind, d))
 
-        async def start(text, user=False):
-            started.append((text, user))
+        async def start(text, user=False, *, typed=False):
+            started.append((text, user, typed))
 
         async def stop(*args, **_k):
             if not args:  # a stop word; close() calls stop(False) on the way out
@@ -189,7 +189,7 @@ def _receive(data, pointer_before=None):
 
 def test_a_spoken_transcript_from_the_app_starts_a_user_task_and_keeps_the_release_pointer():
     started, stopped, events, pointer = _receive({"text": "open safari", "spoken": True}, pointer_before=(40, 60))
-    assert started == [("open safari", True)] and not stopped and not events
+    assert started == [("open safari", True, False)] and not stopped and not events
     assert pointer == (40, 60)  # from input.audio.end, not cleared by the text
 
 
@@ -204,9 +204,14 @@ def test_a_spoken_noise_tag_from_the_app_starts_nothing():
     assert not started and events == [("error", {"code": "audio", "message": "No speech heard"})]
 
 
+def test_history_replay_cannot_masquerade_as_a_typed_workflow():
+    started, stopped, _, _ = _receive({"text": "review workflow", "replay": True})
+    assert started == [("review workflow", False, False)] and not stopped
+
+
 def test_typed_text_is_unchanged_by_the_spoken_path():
     started, stopped, _, pointer = _receive({"text": "stop"}, pointer_before=(1, 2))
-    assert started == [("stop", True)] and not stopped  # typed "stop" is a request, as before
+    assert started == [("stop", True, True)] and not stopped  # typed "stop" is a request, as before
     assert pointer is None
 
 

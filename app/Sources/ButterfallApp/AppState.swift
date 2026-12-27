@@ -348,6 +348,31 @@ final class AppState: ObservableObject {
     @Published var handsFreeActive = false
     private var pendingHandsFree = false
     private var handsFreeSpeech = HandsFreeSpeech()
+    private var canCancelPhrase = false
+    private var handsFreeSent = 0
+    enum CaptureStage: String {
+        case off = "Mic off"
+        case ready = "Mic on · Speak now"
+        case speech = "Hearing you"
+        case decoding = "Transcribing on Mac"
+        case queued = "Queued · Mic on"
+        case standby = "Say Hey Butterfall"
+        case awake = "I'm listening"
+    }
+    @Published private(set) var handsFreeStage: CaptureStage = .off
+
+    private func captureStage(_ next: CaptureStage) {
+        guard handsFreeStage != next else { return }
+        handsFreeStage = next
+        overlay.model.voiceStatus = next == .off ? nil : next.rawValue
+        // Keep the latest state in the existing owner-only readiness file.
+        // Never record what the user said or keep a history of mic events.
+        recordStatus()
+        let model = overlay.model
+        guard model.state == .idle || model.state == .listening || model.state == .paused else { return }
+        if next == .off { model.set(state: .idle) }
+        else { model.set(state: .listening, text: next.rawValue) }
+    }
     var handsFreeStopReady: (ClientSession) -> Bool = { $0.canObserveEscape }
     var conversationActive: Bool { live || handsFreeActive || pendingHandsFree }
     var talkInstruction: String { handsFreeEnabled ? "Press to toggle hands-free; Esc stops" : "Hold to talk" }
@@ -509,7 +534,7 @@ final class AppState: ObservableObject {
         }
         driveConsent = d.bool(forKey: "driveConsent")
         confirmRisky = d.object(forKey: "confirmRisky") as? Bool ?? true
-        let storedCountdown = d.object(forKey: "countdown") as? Int ?? 3
+        let storedCountdown = d.object(forKey: "countdown") as? Int ?? 10
         countdown = min(10, max(1, storedCountdown))
         showBuddy = d.object(forKey: "showBuddy") as? Bool ?? true
         followCursor = d.object(forKey: "followCursor") as? Bool ?? true
@@ -733,9 +758,11 @@ final class AppState: ObservableObject {
     func recordStatus(_ permissions: InputReadiness.Permissions? = nil) {
         let account = BrainLaunch.provider(named: provider).keyAccount
         let key = account.map { keyIsSaved($0) ? "saved" : "missing" } ?? "not-needed"
-        recordReadiness(InputReadiness.Status(checkedAt: Date(), appPath: Bundle.main.bundlePath,
-                                              permissions: permissions ?? currentPermissions(), provider: provider,
-                                              modelKey: key, talkShortcutProblem: shortcutNote))
+        var snapshot = InputReadiness.Status(checkedAt: Date(), appPath: Bundle.main.bundlePath,
+                                             permissions: permissions ?? currentPermissions(), provider: provider,
+                                             modelKey: key, talkShortcutProblem: shortcutNote)
+        if handsFreeEnabled { snapshot.handsFreeStage = handsFreeStage.rawValue }
+        recordReadiness(snapshot)
     }
 
     /// Plain-words check before a real run: does the picked provider have a key?
@@ -968,6 +995,7 @@ final class AppState: ObservableObject {
             self.status = .connected
             self.brainSession = created.session
             self.brainReportsVoiceLocal = created.voice_local
+            self.canCancelPhrase = created.audio_cancel == true && created.voice_local == true
             self.brainReportsDecider = created.decider
             // An older brain reports its planner and checker but not `stt`:
             // its speech-to-text is named as unknown unless the voice stays here.
@@ -1036,9 +1064,30 @@ final class AppState: ObservableObject {
             self?.demoSaid = text
             self?.showAnswer(text)
         }
-        s.events.label = { [weak self] l in self?.label = BuddyState(label: l.label) }
+        s.events.label = { [weak self] l in
+            guard let self else { return }
+            if l.label == "Paused", l.detail == "Microphone off" { self.stopHandsFree() }
+            let next = BuddyState(label: l.label)
+            if self.handsFreeActive {
+                if l.detail == "Say Hey Butterfall" {
+                    self.captureStage(.standby)
+                } else if l.detail == "I'm listening" {
+                    self.captureStage(.awake)
+                    self.overlay.model.say("I'm listening. What can I do?")
+                } else if l.detail?.hasPrefix("Queued follow-ups") == true && self.handsFreeStage != .speech {
+                    self.captureStage(.queued)
+                } else if ((next == .paused || l.detail?.hasPrefix("Mic on · ") == true) && self.handsFreeStage == .decoding) ||
+                          ((next == .listening || next == .paused) && self.handsFreeStage == .queued) {
+                    self.captureStage(.ready)
+                }
+            }
+            // A failed task ends with the brain's resting Listening event.
+            // Keep the failure visible until the next request actually starts.
+            if next != .listening || self.label != .error { self.label = next }
+        }
         // The companion shows the brain's resting Listening only while the
         // mic is open; the stall stop (`checkMicrophoneAudio`) closes it too.
+        s.handsFreeOpen = { [weak self] in self?.handsFreeActive == true }
         s.microphoneOpen = { [weak self] in self.map { $0.listening || $0.live || $0.handsFreeActive } ?? false }
         s.events.task = { [weak self] t in self?.taskUpdated(t) }
         s.events.commandDone = { [weak self] c, out in
@@ -1046,11 +1095,17 @@ final class AppState: ObservableObject {
             self?.commandDone(c, out)
         }
         s.events.error = { [weak self] e in
-            if e.code == "insert" || e.code == "bad_event" { self?.insertFinished(ok: false, dryRun: false) }
+            guard let self else { return }
+            if e.code == "insert" || e.code == "bad_event" { self.insertFinished(ok: false, dryRun: false) }
+            // This event reaches us only after the on-device fallback failed.
+            // Do not keep recording and retrying an unavailable speech model.
+            if e.code == "audio", e.speech_fallback == true { self.stopHandsFree() }
+            if self.handsFreeStage == .decoding { self.captureStage(.ready) }
+            self.label = .error
             // The overlay shows the short line (ClientSession); when that
             // line could not say it all, the card has the whole reason.
             let n = CompanionNotice.error(code: e.code, message: e.message)
-            if n.full != n.short { self?.showProblem(n.full) }
+            if n.full != n.short || e.speech_fallback == true { self.showProblem(n.full) }
         }
         s.events.clock = { [weak self] c in self?.clock(c) }
         s.events.log = { NSLog("Butterfall: %@", $0) }
@@ -1236,6 +1291,9 @@ final class AppState: ObservableObject {
                 self.overlay.model.setMicLevel(lv)
             }
         }
+        // Bind the path to the capture generation. A stop can flush a short
+        // tail after the UI changes state; that must never become push-to-talk.
+        let handsFreeCapture = handsFreeActive
         mic.onChunk = { [weak self] c in
             guard let self else { return }
             self.audioWatchLock.lock()
@@ -1243,7 +1301,7 @@ final class AppState: ObservableObject {
             self.audioWatchLock.unlock()
             guard current == gen else { return }
             if requiresLive && !self.live { return }
-            if self.handsFreeActive {
+            if handsFreeCapture {
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.audioGeneration == gen, self.handsFreeActive else { return }
                     self.consumeHandsFree(c)
@@ -1386,7 +1444,9 @@ final class AppState: ObservableObject {
         beginAudioCapture(requiresLive: false)
         do {
             try mic.start()
-            overlay.model.set(state: .listening)
+            if label == .paused || label == .error { label = .listening }
+            if overlay.model.state == .error { overlay.model.set(state: .listening) }
+            captureStage(.ready)
         } catch {
             stopHandsFree()
             overlay.model.showError("Microphone unavailable")
@@ -1395,26 +1455,41 @@ final class AppState: ObservableObject {
 
     func stopHandsFree() {
         pendingHandsFree = false
+        if handsFreeActive && canCancelPhrase { session?.cancelAudio() }
+        handsFreeSent = 0
         handsFreeSpeech.reset()
         guard handsFreeActive else { return }
         handsFreeActive = false
-        mic.stop()
         endAudioCapture()
+        mic.stop()
         speechChanged()
         overlay.model.setMicLevel(0)
-        overlay.model.set(state: .idle)
+        captureStage(.off)
     }
 
     func consumeHandsFree(_ pcm: Data) {
         guard handsFreeActive, let session, status == .connected else { return }
-        for phrase in handsFreeSpeech.push(pcm) {
-            session.beginTalk()
-            for start in stride(from: 0, to: phrase.count, by: 1920) {
+        func feed(_ phrase: Data) {
+            guard phrase.count > handsFreeSent else { return }
+            if handsFreeSent == 0 {
+                captureStage(.speech)
+                session.beginTalk()
+            }
+            for start in stride(from: handsFreeSent, to: phrase.count, by: 1920) {
                 audioSeq &+= 1
                 session.sendAudio(Data(phrase.dropFirst(start).prefix(1920)), seq: audioSeq)
             }
-            session.endAudio()
+            handsFreeSent = phrase.count
         }
+        for phrase in handsFreeSpeech.push(pcm) {
+            feed(phrase)
+            session.endAudio(handsFree: canCancelPhrase)
+            handsFreeSent = 0
+            captureStage(.decoding)
+        }
+        // Legacy brains receive whole phrases only. Never send a prefix
+        // unless Stop can discard it and speech is processed locally.
+        if canCancelPhrase, let prefix = handsFreeSpeech.qualifiedPrefix { feed(prefix) }
     }
 
     // MARK: - Live
@@ -1616,8 +1691,25 @@ final class AppState: ObservableObject {
 
     // MARK: - Task bookkeeping
 
+    func showHandsFreeResult(_ t: TaskUpdated) {
+        // The resting Listening label follows immediately. Leave a written
+        // result visible after a successful hands-free run, never on a NACK
+        // or a pending approval. No synthesized speech enters the microphone.
+        if handsFreeActive, t.startedByUser, t.state == "done", effectiveMode == .drive,
+           let last = tasks.first(where: { $0.run == TaskBook.run(session: brainSession, task: t.task_id) })?.steps.last,
+           last.ok, case .done(let summary)? = CommandParser.parse(last.line)?.command, !summary.isEmpty {
+            overlay.model.say(String(summary.prefix(180)))
+            showAnswer(summary)
+        }
+    }
+
     func taskUpdated(_ t: TaskUpdated) {
         TaskBook.update(t, session: brainSession, mode: effectiveMode.rawValue, in: &tasks)
+        if handsFreeActive, t.startedByUser, t.state == "active", handsFreeStage == .decoding {
+            captureStage(.ready)
+            overlay.model.transcript(String(t.title.prefix(120)))
+        }
+        showHandsFreeResult(t)
         // Task ids restart with each brain session; this set is cleared on connect.
         if MemoryPolicy.remembers(t, memoryOn: companion.memoryEnabled, firstRun: forcedMode != nil),
            rememberedTaskIDs.insert(t.task_id).inserted {

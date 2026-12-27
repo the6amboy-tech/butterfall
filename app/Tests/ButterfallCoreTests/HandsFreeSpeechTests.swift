@@ -38,3 +38,38 @@ private func pcm(_ amplitude: Int16, frames: Int) -> Data {
     #expect(results.count == 1)
     #expect(results.first == data)
 }
+
+@Test func handsFreeFinishesOverSteadyRoomNoiseAndDoesNotReopenOnIt() {
+    var endpoint = HandsFreeSpeech()
+    #expect(endpoint.push(pcm(2000, frames: 12)).isEmpty)
+    #expect(endpoint.push(pcm(400, frames: 18)).isEmpty)
+    #expect(endpoint.push(pcm(400, frames: 1)).count == 1)
+    #expect(endpoint.push(pcm(400, frames: 600)).isEmpty)
+    #expect(endpoint.push(pcm(2000, frames: 12) + pcm(400, frames: 16)).count == 1)
+}
+
+@Test func handsFreeDoesNotTreatSpeechLevelChangesAsSteadyNoise() {
+    var endpoint = HandsFreeSpeech()
+    #expect(endpoint.push(pcm(2000, frames: 10)).isEmpty)
+    for _ in 0..<5 {
+        #expect(endpoint.push(pcm(400, frames: 8)).isEmpty)
+        #expect(endpoint.push(pcm(1800, frames: 4)).isEmpty)
+    }
+    #expect(endpoint.push(pcm(0, frames: 16)).count == 1)
+}
+
+@Test func earlyPrefixRequiresSpeechAndIncludesTheWholePause() {
+    var endpoint = HandsFreeSpeech()
+    let pre = pcm(0, frames: 5), voice = pcm(1000, frames: 6)
+    _ = endpoint.push(pre + pcm(1000, frames: 5))
+    #expect(endpoint.qualifiedPrefix == nil)
+    _ = endpoint.push(pcm(1000, frames: 1))
+    #expect(endpoint.qualifiedPrefix == pre + voice)
+    _ = endpoint.push(pcm(0, frames: 10))
+    #expect(endpoint.qualifiedPrefix == pre + voice + pcm(0, frames: 10))
+    #expect(endpoint.push(pcm(0, frames: 6)) == [pre + voice + pcm(0, frames: 16)])
+    #expect(endpoint.qualifiedPrefix == nil)
+    _ = endpoint.push(voice)
+    endpoint.reset()
+    #expect(endpoint.qualifiedPrefix == nil)
+}

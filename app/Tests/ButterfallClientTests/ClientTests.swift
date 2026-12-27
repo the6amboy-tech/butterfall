@@ -1159,3 +1159,23 @@ import Testing
         #expect(out?.ok == true && out?.via == "ax-value")
     }
 }
+
+extension ClientTests {
+    @Test func motionSamplesCannotLeakAcrossTasksAndEmptyScrollEventsDoNotStop() throws {
+        let tap = UserInputTap(clock: SessionClock())
+        tap.agentBusy = { true }
+        for i in 0...10 {
+            #expect(tap.handle(.init(kind: .mouseMove, time: Double(i) * 0.01, x: 2, y: 2)) == .ignore)
+        }
+        #expect(tap.handle(.init(kind: .mouseMove, time: 0.11, x: 4, y: 2)) == .ignore)
+        tap.resetMotion()
+        #expect(tap.handle(.init(kind: .mouseMove, time: 0.12, x: 20, y: 2)) == .ignore)
+        #expect(tap.handle(.init(kind: .mouseMove, time: 0.13, x: 30, y: 2)) == .ignore)
+        #expect(tap.handle(.init(kind: .mouseMove, time: 0.14, x: 40, y: 2)) == .interrupt)
+        let e = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+                                     wheel1: 0, wheel2: 0, wheel3: 0))
+        #expect(UserInputTap.observe(.scrollWheel, e, time: 0.2) == nil)
+        e.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: 1)
+        #expect(UserInputTap.observe(.scrollWheel, e, time: 0.3)?.kind == .scroll)
+    }
+}

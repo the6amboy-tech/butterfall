@@ -23,13 +23,13 @@ public enum Theme {
         public static let cutaway = dynamic(0xE3365A, 0xFF5577)
         public static let landed = dynamic(0x1FA971, 0x38C98B)
         public static let ink = dynamic(0x15171C, 0xF3F4F7)
-        public static let ink2 = dynamic(0x5A606C, 0xA4A9B5)
-        public static let ink3 = dynamic(0x8C919C, 0x6D7380)
+        public static let ink2 = dynamic(0x5A606C, 0xC2D5EF)
+        public static let ink3 = dynamic(0x8C919C, 0x94AFD3)
         public static let hairline = dynamic(0x15171C, 0xFFFFFF, la: 0.10, da: 0.09)
         public static let hairlineStrong = dynamic(0x15171C, 0xFFFFFF, la: 0.16, da: 0.16)
-        public static let surface = dynamic(0xFFFFFF, 0x1D1F26)
-        public static let surfaceSunken = dynamic(0xF2F3F5, 0x15171C)
-        public static let materialTint = dynamic(0xFFFFFF, 0x1E2028, la: 0.72, da: 0.78)
+        public static let surface = dynamic(0xFFFFFF, 0x1A2A4D)
+        public static let surfaceSunken = dynamic(0xF2F3F5, 0x101C3A)
+        public static let materialTint = dynamic(0xFFFFFF, 0x172747, la: 0.72, da: 0.78)
         public static let stratos = Color(nsColor: NSColor(hex: 0x033D2B))
     }
 
@@ -65,7 +65,7 @@ public enum Theme {
 
     public enum Radius {
         public static let bubble: CGFloat = 14, popover: CGFloat = 14, window: CGFloat = 12, card: CGFloat = 10
-        public static let field: CGFloat = 8, button: CGFloat = 7, segment: CGFloat = 7, keycap: CGFloat = 8
+        public static let field: CGFloat = 18, button: CGFloat = 7, segment: CGFloat = 7, keycap: CGFloat = 8
     }
 
     public enum Space {
@@ -95,12 +95,19 @@ public enum Theme {
         public static let tipToCenter = CGSize(width: 13, height: 13)
         public static let restOffset = CGSize(width: 24, height: 20)
         public static let breathPeriod: Double = 3.6
-        public static func flightDuration(_ d: CGFloat) -> Double { min(max(Double(d) / 900, 0.55), 1.2) / speed.factor }
+        public static func flightDuration(_ d: CGFloat) -> Double { speed.duration(for: d) }
 
         /// How fast the companion glides to a target (Settings > Drawings).
         public enum Speed: String, CaseIterable, Sendable {
             case slow, normal, fast
             public var factor: Double { self == .slow ? 0.65 : self == .fast ? 1.6 : 1 }
+
+            func duration(for distance: CGFloat) -> Double {
+                // Short Drive actions can finish only a few frames apart. Keep
+                // the visual pointer close, without delaying input or Stop.
+                if self == .fast { return min(max(Double(distance) / 8000, 0.045), 0.145) }
+                return min(max(Double(distance) / 900, 0.55), 1.2) / factor
+            }
         }
         nonisolated(unsafe) public static var speed: Speed = .normal
         public static func arcLift(_ d: CGFloat) -> CGFloat { min(d * 0.22, 110) }

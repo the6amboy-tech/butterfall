@@ -194,6 +194,7 @@ def match(
     now: float | None = None,
     platform: str | None = None,
     app: str | None = None,
+    allow_app_switch: bool = False,
 ) -> Intent | None:
     """The instant command `text` asks for, or None (send it to the model).
 
@@ -247,6 +248,44 @@ def match(
         return None
     verb = verb_match.group(1).lower()
     rest = (verb_match.group(2) or "").strip()
+
+    # Only whole-screen Drive can promise to bring an app to the front.
+    if allow_app_switch and resolve_platform(platform) == "macos":
+        apps = (
+            "Calculator",
+            "Calendar",
+            "Notes",
+            "Safari",
+            "Finder",
+            "Preview",
+            "Reminders",
+            "TextEdit",
+            "Maps",
+            "Music",
+            "Google Chrome",
+            "Firefox",
+        )
+        # Speech recognizers often separate the words in TextEdit. Limit
+        # discourse markers to a whole, allowlisted app name, never a suffix.
+        phrase = " ".join(low.split())
+        if m := re.fullmatch(r"(?:(?:now|then|next|and then),? )?(?:switch to|bring up|launch|open) (.+)", phrase):
+            target = "textedit" if m[1] == "text edit" else m[1]
+            if name := next((app_name for app_name in apps if app_name.lower() == target), None):
+                return Intent("open", text=name)
+
+    # Single browser navigation commands only. No text entry, submission
+    # or close shortcuts. Leave compound and quoted requests for the planner.
+    if is_browser(app) and resolve_platform(platform) == "macos":
+        phrase = " ".join(low.split())
+        if phrase in ("focus the address bar", "select the address bar", "go to the address bar"):
+            return Intent("press", keys=("cmd", "l"))
+        if phrase in ("reset zoom", "reset the zoom", "actual size"):
+            return Intent("press", keys=("cmd", "0"))
+        if m := re.fullmatch(r"(?:go|scroll) to (?:the )?(top|bottom)(?: of (?:the|this) page)?", phrase):
+            return Intent("press", keys=("cmd", "up" if m[1] == "top" else "down"))
+        if m := re.fullmatch(r"(?:go to |switch to )?tab (one|two|three|four|five|six|seven|eight|[1-8])", phrase):
+            numbers = "one two three four five six seven eight".split()
+            return Intent("press", keys=("cmd", m[1] if m[1].isdigit() else str(numbers.index(m[1]) + 1)))
 
     # Quoted words are text to act on, never a shortcut ("search 'undo'").
     if not any(q in s for q in "\"'“”‘«»"):

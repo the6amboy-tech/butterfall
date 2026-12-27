@@ -152,6 +152,10 @@ class EarlyTranscriber:
         self._valid = True
         self.stats.started += 1
         self._task = loop.create_task(self.stt.transcribe(pcm, self.rate))
+        # A later pause can replace a completed early run before take/cancel
+        # sees it. Retrieve its failure even then; take still reports None so
+        # the ordinary transcription path can show the actionable error.
+        self._task.add_done_callback(lambda task: None if task.cancelled() else task.exception())
 
     async def take(self) -> str | None:
         """The early transcript when it covers everything that was said, else None.
