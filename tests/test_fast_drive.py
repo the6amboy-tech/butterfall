@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from butterfall import instant
-from butterfall.audio.utterance import replacement_request
-from butterfall.server import calculator
+from butterfly import instant
+from butterfly.audio.utterance import replacement_request
+from butterfly.server import calculator
 from test_server import client, send, until, HEADER
 from test_early_stt import voiced, quiet, CountingSTT
 
@@ -119,7 +119,7 @@ def test_app_switch_is_bounded():
 
 def test_partial_audio_cancel_never_dispatches(monkeypatch):
     stt = CountingSTT(text="open Calculator")
-    monkeypatch.setattr("butterfall.server.session.make_stt", lambda *a: stt)
+    monkeypatch.setattr("butterfly.server.session.make_stt", lambda *a: stt)
 
     async def run():
         async with client(capabilities=["audio.cancel"]) as (ws, s):

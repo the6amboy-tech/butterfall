@@ -5,14 +5,14 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 
-from butterfall.decide.base import Question
-from butterfall.decide.jev import JevDecider
-from butterfall.decide.nemotron import NemotronDecider
-from butterfall.decide.openai_decisions import OpenAIDecisions
-from butterfall.decide.structured import StructuredDecider
-from butterfall.providers.base import Frame, Message, ProviderError, ToolSpec
-from butterfall.providers.openai_realtime import OpenAIRealtime
-from butterfall.providers.openai_responses import OpenAIResponses
+from butterfly.decide.base import Question
+from butterfly.decide.jev import JevDecider
+from butterfly.decide.nemotron import NemotronDecider
+from butterfly.decide.openai_decisions import OpenAIDecisions
+from butterfly.decide.structured import StructuredDecider
+from butterfly.providers.base import Frame, Message, ProviderError, ToolSpec
+from butterfly.providers.openai_realtime import OpenAIRealtime
+from butterfly.providers.openai_responses import OpenAIResponses
 
 FRAME = Frame(b"abc", 2, 1, 0)
 QUESTIONS = [
@@ -28,8 +28,8 @@ def mock_http(handler):
     # Decisions uses the pooled client from providers._http; Jev opens its own.
     with (
         patch("httpx.AsyncClient", return_value=client),
-        patch("butterfall.decide.openai_decisions.client", return_value=client),
-        patch("butterfall.decide.nemotron.client", return_value=client),
+        patch("butterfly.decide.openai_decisions.client", return_value=client),
+        patch("butterfly.decide.nemotron.client", return_value=client),
     ):
         yield client
 
@@ -118,11 +118,11 @@ class AdapterTests(IsolatedAsyncioTestCase):
             await NemotronDecider().decide(QUESTIONS[:1], images=[FRAME])
 
     def test_nemotron_spec_needs_no_key(self):
-        from butterfall.cli import _key_vendor
-        from butterfall.config import Config
-        from butterfall.decide import get_decider
+        from butterfly.cli import _key_vendor
+        from butterfly.config import Config
+        from butterfly.decide import get_decider
 
-        with patch.dict("os.environ", {"BUTTERFALL_NEMOTRON_BASE_URL": "http://127.0.0.1:18004/v1"}):
+        with patch.dict("os.environ", {"BUTTERFLY_NEMOTRON_BASE_URL": "http://127.0.0.1:18004/v1"}):
             d = get_decider("nemotron", Config())
         self.assertEqual(
             (d.model, d.base_url), ("nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4", "http://127.0.0.1:18004/v1")
@@ -162,9 +162,9 @@ class AdapterTests(IsolatedAsyncioTestCase):
         self.assertEqual(result[0].probability, 0.7)
 
     def test_jev_openrouter_spec_is_opt_in(self):
-        from butterfall.cli import _key_vendor
-        from butterfall.config import Config
-        from butterfall.decide import get_decider
+        from butterfly.cli import _key_vendor
+        from butterfly.config import Config
+        from butterfly.decide import get_decider
 
         d = get_decider("jev:openrouter:typesafe/jev-1.14", Config())
         self.assertTrue(d.openrouter)
@@ -237,7 +237,7 @@ class AdapterTests(IsolatedAsyncioTestCase):
             '{"type":"response.output_text.delta","delta":"OK"}',
             '{"type":"response.done","response":{"status":"completed"}}',
         ]
-        with patch("butterfall.providers.openai_realtime.connect") as connect:
+        with patch("butterfly.providers.openai_realtime.connect") as connect:
             connect.return_value.__aenter__.return_value = ws
             stream = OpenAIRealtime(api_key="test").stream([], images=[FRAME], audio=audio())
             self.assertEqual([x async for x in stream], ["OK"])

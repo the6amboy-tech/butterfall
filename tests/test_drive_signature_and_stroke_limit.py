@@ -13,13 +13,13 @@ import re
 
 import pytest
 
-from butterfall.brain.prompt import DRAW_IN_APP, system_prompt
-from butterfall.commands import MAX_STROKE_POINTS, MAX_STROKES_PER_TURN
-from butterfall.config import Config
-from butterfall.providers.fake import FakeProvider
-from butterfall.server.session import Session
-from butterfall.types import Frame
-from butterfall.decide.fake import FakeDecider
+from butterfly.brain.prompt import DRAW_IN_APP, system_prompt
+from butterfly.commands import MAX_STROKE_POINTS, MAX_STROKES_PER_TURN
+from butterfly.config import Config
+from butterfly.providers.fake import FakeProvider
+from butterfly.server.session import Session
+from butterfly.types import Frame
+from butterfly.decide.fake import FakeDecider
 from test_brain import _live as _brain_live
 from test_brain import _screen_moves_after_each_action
 

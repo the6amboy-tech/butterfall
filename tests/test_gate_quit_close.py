@@ -11,12 +11,12 @@ from brain_host import as_brain_host
 from test_gate_bypasses import FIELD, run
 from test_hold_bypass_probes import gate, in_order, wire_check
 
-from butterfall.commands import parse_line
-from butterfall.config import Config
-from butterfall.decide.fake import FakeDecider
-from butterfall.safety.gate import SafetyGate
-from butterfall.server.dispatch import WireGate
-from butterfall.server.session import Session
+from butterfly.commands import parse_line
+from butterfly.config import Config
+from butterfly.decide.fake import FakeDecider
+from butterfly.safety.gate import SafetyGate
+from butterfly.server.dispatch import WireGate
+from butterfly.server.session import Session
 
 MUST_CONFIRM = [
     ("macos", "cmd+q"),

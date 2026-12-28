@@ -3,8 +3,8 @@ import json
 import httpx
 import pytest
 
-from butterfall import catalog
-from butterfall.config import Config
+from butterfly import catalog
+from butterfly.config import Config
 
 
 @pytest.mark.parametrize(

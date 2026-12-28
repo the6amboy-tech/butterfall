@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from butterfall import elements
+from butterfly import elements
 
 
 @pytest.mark.parametrize(

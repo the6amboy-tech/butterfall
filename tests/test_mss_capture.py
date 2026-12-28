@@ -8,9 +8,9 @@ import pytest
 from mss.screenshot import ScreenShot
 from PIL import Image
 
-from butterfall.capture.backends import MSSBackend
-from butterfall.capture.gate import downscale
-from butterfall.types import DisplayGeometry
+from butterfly.capture.backends import MSSBackend
+from butterfly.capture.gate import downscale
+from butterfly.types import DisplayGeometry
 
 
 @pytest.mark.parametrize("max_edge", [3, 2])

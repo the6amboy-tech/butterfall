@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from butterfall.bench_live import Bench
-from butterfall.config import Config
+from butterfly.bench_live import Bench
+from butterfly.config import Config
 
 
 class _Hub:
@@ -16,13 +16,13 @@ class _Hub:
 
 def test_client_up_closes_the_log_and_reaps_the_child_when_it_never_connects(tmp_path, monkeypatch):
     if sys.platform == "win32":
-        fake = tmp_path / "butterfall.cmd"
+        fake = tmp_path / "butterfly.cmd"
         fake.write_text("@exit /b 3\r\n", encoding="utf-8")
     else:
-        fake = tmp_path / "butterfall"
+        fake = tmp_path / "butterfly"
         fake.write_text("#!/bin/sh\nexit 3\n", encoding="utf-8")
         fake.chmod(0o755)
-    bench = Bench(Config(), butterfall=fake, fixture=tmp_path, out_dir=tmp_path)
+    bench = Bench(Config(), butterfly=fake, fixture=tmp_path, out_dir=tmp_path)
     bench.hub = _Hub()
 
     opened = []

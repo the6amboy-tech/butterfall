@@ -23,9 +23,9 @@ HOST: str | None = None
 
 def as_brain_host(monkeypatch, platform: str) -> None:
     """Make the brain read key names and its own OS as on `platform`."""
-    import butterfall.act.keys as keys
-    import butterfall.brain.prompt as prompt
-    import butterfall.platforms as platforms
+    import butterfly.act.keys as keys
+    import butterfly.brain.prompt as prompt
+    import butterfly.platforms as platforms
 
     name = SYS_PLATFORM[platform]
     monkeypatch.setattr(sys.modules[__name__], "HOST", platform)
@@ -38,13 +38,13 @@ def as_brain_host(monkeypatch, platform: str) -> None:
 def pinned() -> bool:
     """Does the brain read key names like a chosen OS rather than the one
     running the test (as_brain_host, or a test's own sys for act/keys.py)?"""
-    import butterfall.act.keys as keys
+    import butterfly.act.keys as keys
 
     return keys.sys is not sys
 
 
 def reads_windows_keys() -> bool:
     """Does the brain read key names like a Windows brain right now?"""
-    import butterfall.act.keys as keys
+    import butterfly.act.keys as keys
 
     return keys.sys.platform == "win32"

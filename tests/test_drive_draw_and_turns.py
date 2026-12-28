@@ -11,12 +11,12 @@ import json
 
 import pytest
 
-from butterfall.brain.prompt import DRAW_IN_APP, DRAW_SECTION, system_prompt
-from butterfall.cli import _config_from_args, build_parser
-from butterfall.config import DEFAULT_MAX_TURNS, DRIVE_MAX_TURNS, Config, ConfigError, load_config
-from butterfall.providers.fake import FakeProvider
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.brain.prompt import DRAW_IN_APP, DRAW_SECTION, system_prompt
+from butterfly.cli import _config_from_args, build_parser
+from butterfly.config import DEFAULT_MAX_TURNS, DRIVE_MAX_TURNS, Config, ConfigError, load_config
+from butterfly.providers.fake import FakeProvider
+from butterfly.server.session import Session
+from butterfly.types import Frame
 from test_brain import _clicks, _live, _screen_moves_after_each_action
 
 # ---------------------------------------------------------------- the prompt
@@ -85,7 +85,7 @@ def test_max_turns_from_the_config_file_env_and_cli_still_apply(tmp_path, monkey
     toml = tmp_path / "t.toml"
     toml.write_text("max_turns = 4\n", encoding="utf-8")
     assert load_config(toml).turns_for("drive") == 4
-    monkeypatch.setenv("BUTTERFALL_MAX_TURNS", "8")
+    monkeypatch.setenv("BUTTERFLY_MAX_TURNS", "8")
     assert load_config(toml).turns_for("drive") == 8
     args = build_parser().parse_args(["run", "--config", str(toml), "--max-turns", "3", "--text", "x"])
     assert _config_from_args(args).turns_for("drive") == 3

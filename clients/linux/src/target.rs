@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use butterfall_client_core::privacy::TargetBinding;
+use butterfly_client_core::privacy::TargetBinding;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Candidate {

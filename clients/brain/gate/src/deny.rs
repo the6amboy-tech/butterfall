@@ -2,10 +2,10 @@
 //! Windows shell commands (a Windows client). Port of
 //! `normalize_for_deny`, `DENY_TEXT`, `WINDOWS_DENY_TEXT`,
 //! `WINDOWS_DENY_COMMAND`, `WINDOWS_DENY_LAUNCH` and
-//! `normalize_windows_for_deny` in `butterfall/safety/gate.py`.
+//! `normalize_windows_for_deny` in `butterfly/safety/gate.py`.
 //!
 //! The patterns are Python's own (`pypatterns.rs`), translated by
-//! `butterfall_pycompat::pattern`
+//! `butterfly_pycompat::pattern`
 //! and run on fancy-regex, which backtracks like Python's `re`. fancy-regex
 //! stops after a backtrack limit; a search that hits it, or any other engine
 //! error, denies (fails closed).
@@ -16,9 +16,9 @@ use std::sync::OnceLock;
 use fancy_regex::{Regex as Fancy, RegexBuilder};
 use regex::{Captures, Regex};
 
-use butterfall_pycompat::pattern::{Flags, translate};
-use butterfall_pycompat::pyclass::{SPACE, WORD};
-use butterfall_pycompat::text::{digit_value, is_space};
+use butterfly_pycompat::pattern::{Flags, translate};
+use butterfly_pycompat::pyclass::{SPACE, WORD};
+use butterfly_pycompat::text::{digit_value, is_space};
 
 use crate::pypatterns;
 use crate::rules::LINE_BREAKS;

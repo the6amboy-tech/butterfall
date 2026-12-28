@@ -6,11 +6,11 @@
 //! posts system input through XTest (X11) or the RemoteDesktop portal
 //! (Wayland); both use the operations below.
 
-use butterfall_client_core::backend::Input;
-use butterfall_client_core::lines::Button;
-use butterfall_client_core::plan::PlannedEvent;
-use butterfall_client_core::privacy::TargetBinding;
-use butterfall_client_core::protocol::Mode;
+use butterfly_client_core::backend::Input;
+use butterfly_client_core::lines::Button;
+use butterfly_client_core::plan::PlannedEvent;
+use butterfly_client_core::privacy::TargetBinding;
+use butterfly_client_core::protocol::Mode;
 
 use crate::keysyms;
 
@@ -109,8 +109,8 @@ mod tests {
     fn scroll_commands_keep_the_page_direction() {
         // Public #322: `scroll X Y DX DY` is in screenshot pixels, DY > 0
         // down. 120 px (the brain's NOTCH_PX) are one click.
-        use butterfall_client_core::lines::parse;
-        use butterfall_client_core::plan::{Mapping, plan};
+        use butterfly_client_core::lines::parse;
+        use butterfly_client_core::plan::{Mapping, plan};
 
         let map = Mapping {
             region: [0.0, 0.0, 128.0, 96.0],

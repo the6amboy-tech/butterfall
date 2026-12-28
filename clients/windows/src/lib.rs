@@ -1,7 +1,7 @@
-//! Butterfall client for Windows.
+//! Butterfly client for Windows.
 //!
 //! The session, protocol, safety and privacy rules come from
-//! `butterfall-client-core`. This crate adds the Windows backends:
+//! `butterfly-client-core`. This crate adds the Windows backends:
 //!
 //! - capture: Windows.Graphics.Capture. Full screen (the default): one
 //!   monitor item. Private mode (opt-in): one item per top-level window of
@@ -31,12 +31,12 @@ pub mod winlist;
 #[cfg(windows)]
 pub mod win;
 
-use butterfall_client_core::consent::Gate;
-use butterfall_client_core::fakes;
-use butterfall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
+use butterfly_client_core::consent::Gate;
+use butterfly_client_core::fakes;
+use butterfly_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
 
 pub const CLIENT_NAME: &str = concat!(
-    "butterfall-windows/",
+    "butterfly-windows/",
     env!("CARGO_PKG_VERSION_MAJOR"),
     ".",
     env!("CARGO_PKG_VERSION_MINOR")
@@ -49,9 +49,9 @@ pub fn disclosure(a: &Args) -> String {
         None => "your full screen (display 1)".into(),
     };
     format!(
-        "Butterfall is sharing {what} with the brain at {} until this run ends. \
+        "Butterfly is sharing {what} with the brain at {} until this run ends. \
          Windows draws a yellow border around what is shared. Press Esc twice to stop everything. \
-         Esc twice may not reach Butterfall while a window running as administrator has focus; \
+         Esc twice may not reach Butterfly while a window running as administrator has focus; \
          click another window first, or close this terminal to stop.",
         a.brain
     )
@@ -134,7 +134,7 @@ pub fn explain(error: String) -> String {
 fn real(a: &Args, owner_token: Option<String>, output: impl FnMut(String)) -> Result<(), String> {
     win::init()?;
     let target = a.private.as_deref().map(win::find_target).transpose()?;
-    let backends = win::backends(target, a.mode == butterfall_client_core::protocol::Mode::Background)?;
+    let backends = win::backends(target, a.mode == butterfly_client_core::protocol::Mode::Background)?;
     let monitor = win::monitor::Monitor::start()?;
     let hooks = RunHooks {
         // Unused without --private (full screen binds nothing).
@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn client_name_reports_the_package_release() {
-        let release = CLIENT_NAME.strip_prefix("butterfall-windows/").unwrap();
+        let release = CLIENT_NAME.strip_prefix("butterfly-windows/").unwrap();
         assert!(release.split('.').eq(env!("CARGO_PKG_VERSION").split('.').take(2)));
     }
 
@@ -187,7 +187,7 @@ mod tests {
         let refused = "cannot reach the brain: connection refused (os error 10061)".to_string();
         let explained = explain(refused.clone());
         assert!(explained.starts_with(&refused));
-        assert!(explained.contains("butterfall-brain.cmd"), "{explained}");
+        assert!(explained.contains("butterfly-brain.cmd"), "{explained}");
         assert!(explained.contains("--port"), "{explained}");
         let other = "handshake failed: bad response".to_string();
         assert_eq!(explain(other.clone()), other);

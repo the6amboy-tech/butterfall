@@ -2,16 +2,16 @@
 
 from contextlib import closing
 
-from butterfall import cli
-from butterfall.providers.fake import FakeProvider
-from butterfall.tasks import TaskStore
+from butterfly import cli
+from butterfly.providers.fake import FakeProvider
+from butterfly.tasks import TaskStore
 from test_voice_local import _fake_capture
 
 
 def run_request(monkeypatch, tmp_path, title, script, *, max_turns=3):
     _fake_capture(monkeypatch)
     planner = script if isinstance(script, FakeProvider) else FakeProvider(script=script)
-    monkeypatch.setattr("butterfall.providers.get_provider", lambda *_: planner)
+    monkeypatch.setattr("butterfly.providers.get_provider", lambda *_: planner)
     cfg = cli.Config(
         provider="fake:scripted",
         decider="fake",
@@ -55,7 +55,7 @@ def test_another_cli_process_cannot_redirect_a_pending_note(monkeypatch, tmp_pat
 
 
 def test_a_job_that_runs_during_startup_does_not_duplicate_the_request(monkeypatch, tmp_path):
-    from butterfall.brain import Brain
+    from butterfly.brain import Brain
 
     run = Brain.run
 

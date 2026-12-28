@@ -19,10 +19,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall import cli
-from butterfall.commands import parse_line
-from butterfall.safety import terminal, terminal_confirm
-from butterfall.safety.gate import Verdict
+from butterfly import cli
+from butterfly.commands import parse_line
+from butterfly.safety import terminal, terminal_confirm
+from butterfly.safety.gate import Verdict
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="pseudo-terminals are POSIX")
 

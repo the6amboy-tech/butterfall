@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall.config import Config
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.config import Config
+from butterfly.server.session import Session
+from butterfly.types import Frame
 
 
 def app_fields(mcp):

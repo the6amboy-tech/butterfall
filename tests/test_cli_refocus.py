@@ -13,13 +13,13 @@ import subprocess
 
 import pytest
 
-from butterfall.act import focus
-from butterfall.act.focus import MacFrontApp, bring_to_front, make_front_app
-from butterfall.brain import loop
-from butterfall.brain.loop import TARGET_NOT_IN_FRONT, sends_keys
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.elements import parse_table
+from butterfly.act import focus
+from butterfly.act.focus import MacFrontApp, bring_to_front, make_front_app
+from butterfly.brain import loop
+from butterfly.brain.loop import TARGET_NOT_IN_FRONT, sends_keys
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.elements import parse_table
 
 from brain_host import as_brain_host
 from test_elements import FIELD, payload

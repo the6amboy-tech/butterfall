@@ -11,7 +11,7 @@
 set -eu
 # Never the real ai.butterfall.app Keychain items: a suite that forgets to set
 # KeychainStore.service still reads and writes a throwaway one.
-export BUTTERFALL_KEYCHAIN_SERVICE="${BUTTERFALL_KEYCHAIN_SERVICE:-ai.butterfall.tests}"
+export BUTTERFLY_KEYCHAIN_SERVICE="${BUTTERFLY_KEYCHAIN_SERVICE:-ai.butterfly.tests}"
 cd "$(dirname "$0")/.."
 CLT_FW=/Library/Developer/CommandLineTools/Library/Developer/Frameworks
 CLT_LIB=/Library/Developer/CommandLineTools/Library/Developer/usr/lib

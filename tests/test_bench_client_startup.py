@@ -5,13 +5,13 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from butterfall.bench_live import Bench
-from butterfall.config import Config
+from butterfly.bench_live import Bench
+from butterfly.config import Config
 
 
 @pytest.fixture
 def bench(tmp_path):
-    bench = Bench(Config(), butterfall=tmp_path / "client", fixture=tmp_path, out_dir=tmp_path)
+    bench = Bench(Config(), butterfly=tmp_path / "client", fixture=tmp_path, out_dir=tmp_path)
     bench.hub = Mock(sessions=set())
     return bench
 

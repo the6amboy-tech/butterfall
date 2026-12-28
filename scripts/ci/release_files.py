@@ -14,8 +14,8 @@ import hashlib
 import sys
 from pathlib import Path
 
-INSTALLERS = ("Butterfall-macOS.dmg", "Butterfall-linux-x86_64.AppImage", "Butterfall-windows-x64.msi")
-ALLOWED = frozenset(INSTALLERS + ("butterfall.rb", "butterfall-sbom.spdx.json", "SHA256SUMS"))
+INSTALLERS = ("Butterfly-macOS.dmg", "Butterfly-linux-x86_64.AppImage", "Butterfly-windows-x64.msi")
+ALLOWED = frozenset(INSTALLERS + ("butterfly.rb", "butterfly-sbom.spdx.json", "SHA256SUMS"))
 
 
 def sha256(path: Path) -> str:

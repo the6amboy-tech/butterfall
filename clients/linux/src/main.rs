@@ -1,3 +1,3 @@
 fn main() {
-    std::process::exit(butterfall_linux::main());
+    std::process::exit(butterfly_linux::main());
 }

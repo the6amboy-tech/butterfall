@@ -27,26 +27,26 @@ def make(dist: Path, names: list[str], sums: dict[str, str] | None = None) -> Pa
 
 
 RELEASE = [
-    "Butterfall-macOS.dmg",
-    "Butterfall-linux-x86_64.AppImage",
-    "Butterfall-windows-x64.msi",
-    "butterfall-sbom.spdx.json",
+    "Butterfly-macOS.dmg",
+    "Butterfly-linux-x86_64.AppImage",
+    "Butterfly-windows-x64.msi",
+    "butterfly-sbom.spdx.json",
 ]
 
 
 def test_the_expected_release_passes(tmp_path, capsys):
-    dist = make(tmp_path / "dist", RELEASE + ["butterfall.rb"])
+    dist = make(tmp_path / "dist", RELEASE + ["butterfly.rb"])
     assert release_files.problems(dist) == []
     assert release_files.main(["x", str(dist)]) == 0
     assert "release files: ok" in capsys.readouterr().out
 
 
 def test_one_installer_is_enough(tmp_path):
-    assert release_files.problems(make(tmp_path / "dist", ["Butterfall-macOS.dmg"])) == []
+    assert release_files.problems(make(tmp_path / "dist", ["Butterfly-macOS.dmg"])) == []
 
 
 @pytest.mark.parametrize(
-    "extra", ["butterfall-logo-light.svg", "butterfall-hook-talk-small.gif", "build.log", "Butterfall.dmg"]
+    "extra", ["butterfly-logo-light.svg", "butterfly-hook-talk-small.gif", "build.log", "Butterfly.dmg"]
 )
 def test_any_other_file_fails(tmp_path, extra):
     dist = make(tmp_path / "dist", RELEASE + [extra])
@@ -62,23 +62,23 @@ def test_a_subfolder_fails(tmp_path):
 
 def test_no_installer_fails(tmp_path):
     assert "no installer in the release" in release_files.problems(
-        make(tmp_path / "dist", ["butterfall-sbom.spdx.json"])
+        make(tmp_path / "dist", ["butterfly-sbom.spdx.json"])
     )
 
 
 def test_sha256sums_must_match_the_files_exactly(tmp_path):
     good = {n: hashlib.sha256(n.encode()).hexdigest() for n in RELEASE}
     missing = dict(good)
-    del missing["Butterfall-windows-x64.msi"]
-    assert "SHA256SUMS does not list Butterfall-windows-x64.msi" in release_files.problems(
+    del missing["Butterfly-windows-x64.msi"]
+    assert "SHA256SUMS does not list Butterfly-windows-x64.msi" in release_files.problems(
         make(tmp_path / "a", RELEASE, missing)
     )
-    wrong = dict(good, **{"Butterfall-macOS.dmg": "0" * 64})
-    assert "SHA256SUMS has the wrong SHA-256 for Butterfall-macOS.dmg" in release_files.problems(
+    wrong = dict(good, **{"Butterfly-macOS.dmg": "0" * 64})
+    assert "SHA256SUMS has the wrong SHA-256 for Butterfly-macOS.dmg" in release_files.problems(
         make(tmp_path / "b", RELEASE, wrong)
     )
-    ghost = dict(good, **{"butterfall.rb": "0" * 64})
-    assert "SHA256SUMS lists butterfall.rb, which is not in the release" in release_files.problems(
+    ghost = dict(good, **{"butterfly.rb": "0" * 64})
+    assert "SHA256SUMS lists butterfly.rb, which is not in the release" in release_files.problems(
         make(tmp_path / "c", RELEASE, ghost)
     )
     dist = make(tmp_path / "d", RELEASE)

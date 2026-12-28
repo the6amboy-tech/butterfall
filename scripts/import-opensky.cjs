@@ -3,7 +3,7 @@
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const src = path.join(root, "vendor/opensky/app");
-const out = path.join(root, "src/butterfall");
+const out = path.join(root, "src/butterfly");
 const load = name => fs.readFileSync(path.join(src, name), "utf8");
 const phrasebook = JSON.parse(load("phrases.json"));
 const dependencies = {"./windows-apps":{windowsApps:[]}, "./phrases.json":phrasebook};

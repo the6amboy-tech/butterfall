@@ -10,12 +10,12 @@ import asyncio
 import pytest
 from test_firstrun import ALL_OK, _clear_keys, _session
 
-from butterfall.cli import _key_vendor, _vendor_has_key, doctor_fixes, serve_notes
-from butterfall.config import DEFAULT_KEY_ENVS, Config
-from butterfall.decide import DECIDERS
-from butterfall.live import LIVE_VENDORS
-from butterfall.providers import VENDORS
-from butterfall.server.dispatch import MissingKey
+from butterfly.cli import _key_vendor, _vendor_has_key, doctor_fixes, serve_notes
+from butterfly.config import DEFAULT_KEY_ENVS, Config
+from butterfly.decide import DECIDERS
+from butterfly.live import LIVE_VENDORS
+from butterfly.providers import VENDORS
+from butterfly.server.dispatch import MissingKey
 
 # STT vendors make_stt accepts (audio/stt.py). groq has no default key env:
 # its endpoint and key both come from config (base_urls, key_envs).
@@ -66,4 +66,4 @@ def test_doctor_compares_the_key_vendor_with_the_app_provider(monkeypatch):
     assert all("only for a brain you start in this terminal" not in f for f in fixes)
     # A different key in the app still gets the note.
     fixes = doctor_fixes(ALL_OK, set(), {"ollama"}, cfg, app=("OpenRouter", False))
-    assert fixes[0].endswith("This is only for a brain you start in this terminal: Butterfall.app uses OpenRouter.")
+    assert fixes[0].endswith("This is only for a brain you start in this terminal: Butterfly.app uses OpenRouter.")

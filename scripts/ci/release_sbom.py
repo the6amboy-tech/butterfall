@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
-REPO = "https://github.com/the6amboy-tech/butterfall"
+REPO = "https://github.com/the6amboy-tech/butterfly"
 
 
 def inventory():
@@ -43,8 +43,8 @@ def package(identifier, name, version, location, license_id="NOASSERTION"):
 
 def document():
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
-    main = "SPDXRef-Butterfall"
-    packages = [package(main, "Butterfall", version, f"{REPO}/archive/refs/tags/v{version}.tar.gz", "MIT")]
+    main = "SPDXRef-Butterfly"
+    packages = [package(main, "Butterfly", version, f"{REPO}/archive/refs/tags/v{version}.tar.gz", "MIT")]
     for index, (kind, name, pin) in enumerate(inventory()):
         dep = package(f"SPDXRef-Dep{index}", name, pin, "NOASSERTION")
         dep["externalRefs"] = [
@@ -55,7 +55,7 @@ def document():
             }
         ]
         packages.append(dep)
-    source = json.loads((ROOT / "src/butterfall/opensky.json").read_text())["version"]
+    source = json.loads((ROOT / "src/butterfly/opensky.json").read_text())["version"]
     packages.append(
         package(
             "SPDXRef-OpenSky",
@@ -69,11 +69,11 @@ def document():
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
-        "name": f"Butterfall-{version}",
+        "name": f"Butterfly-{version}",
         "documentNamespace": f"{REPO}/spdx/{uuid.uuid4()}",
         "creationInfo": {
             "created": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "creators": ["Tool: Butterfall-release-inventory"],
+            "creators": ["Tool: Butterfly-release-inventory"],
         },
         "documentDescribes": [main],
         "packages": packages,

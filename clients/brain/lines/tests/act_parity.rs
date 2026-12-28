@@ -11,11 +11,11 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use butterfall_lines::draw::DrawBudget;
-use butterfall_lines::elements::{ElementStore, ElementTable, clean_text, element_role, parse_table};
-use butterfall_lines::events::{HeldState, OsEvent, PlanError, plan_events, release_all};
-use butterfall_lines::keys::{KEY_NAMES, MODIFIER_FLAGS, key_code};
-use butterfall_lines::mapping::Mapping;
+use butterfly_lines::draw::DrawBudget;
+use butterfly_lines::elements::{ElementStore, ElementTable, clean_text, element_role, parse_table};
+use butterfly_lines::events::{HeldState, OsEvent, PlanError, plan_events, release_all};
+use butterfly_lines::keys::{KEY_NAMES, MODIFIER_FLAGS, key_code};
+use butterfly_lines::mapping::Mapping;
 use serde_json::{Map, Value, json};
 
 fn act() -> Value {

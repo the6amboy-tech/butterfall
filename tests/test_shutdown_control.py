@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-import butterfall.server as server
-from butterfall.config import Config
+import butterfly.server as server
+from butterfly.config import Config
 
 from ws_test_server import socket_dir
 

@@ -1,13 +1,13 @@
-//! Typed commands that start another Butterfall agent (public #63, #298) and
+//! Typed commands that start another Butterfly agent (public #63, #298) and
 //! backslash-newline continuations (#322). Port of `join_continuations`,
-//! `at_command_position` and `starts_butterfall_agent` in
-//! `butterfall/safety/gate.py`.
+//! `at_command_position` and `starts_butterfly_agent` in
+//! `butterfly/safety/gate.py`.
 //!
-//! A typed Butterfall CLI command that can act (`run`, `serve`, `connect`,
+//! A typed Butterfly CLI command that can act (`run`, `serve`, `connect`,
 //! `mcp`) asks; one at a shell command position that also turns its checks
 //! off (`--yes-live`, `--no-confirm`, their prefixes, `--confirmations off`,
 //! `--confirm yes`) is refused. The patterns are Python's own, generated into
-//! `pypatterns.rs` and translated by `butterfall_pycompat::pattern`; an engine
+//! `pypatterns.rs` and translated by `butterfly_pycompat::pattern`; an engine
 //! error (the backtrack limit) denies.
 //!
 //! Started from public PRs #1033 (1433223xiao: this module's structure and
@@ -17,8 +17,8 @@ use std::sync::OnceLock;
 
 use fancy_regex::{Regex as Fancy, RegexBuilder};
 
-use butterfall_pycompat::pattern::{Flags, translate};
-use butterfall_pycompat::text::is_space;
+use butterfly_pycompat::pattern::{Flags, translate};
+use butterfly_pycompat::text::is_space;
 
 use crate::deny::{BACKTRACK_LIMIT, normalize_for_deny};
 use crate::pypatterns;
@@ -49,7 +49,7 @@ struct Patterns {
 fn patterns() -> &'static Patterns {
     static P: OnceLock<Patterns> = OnceLock::new();
     P.get_or_init(|| Patterns {
-        agent: build(pypatterns::BUTTERFALL_AGENT, true, true),
+        agent: build(pypatterns::BUTTERFLY_AGENT, true, true),
         checks_off: build(pypatterns::CHECKS_OFF, true, false),
         quoted: build(pypatterns::QUOTED, false, false),
         command_end: build(pypatterns::COMMAND_END, false, false),
@@ -126,14 +126,14 @@ pub fn at_command_position(text: &str, start: usize) -> bool {
     text[j..start].chars().any(|c| LINE_BREAKS.contains(&c))
 }
 
-/// `starts_butterfall_agent`: `Some(Deny)` when the text runs a Butterfall agent
+/// `starts_butterfly_agent`: `Some(Deny)` when the text runs a Butterfly agent
 /// with its checks off, `Some(Confirm)` when it runs one at all, else None.
 /// Any engine error denies.
-pub fn starts_butterfall_agent(text: &str) -> Option<Action> {
+pub fn starts_butterfly_agent(text: &str) -> Option<Action> {
     agent_search(text).unwrap_or(Some(Action::Deny))
 }
 
-/// The raw searches of [`starts_butterfall_agent`]: an error is the backtrack
+/// The raw searches of [`starts_butterfly_agent`]: an error is the backtrack
 /// limit (or another engine error).
 pub fn agent_search(text: &str) -> Result<Option<Action>, fancy_regex::Error> {
     let p = patterns();
@@ -163,104 +163,104 @@ pub fn agent_search(text: &str) -> Result<Option<Action>, fancy_regex::Error> {
 mod tests {
     use super::*;
 
-    /// Python's `starts_butterfall_agent` answers "deny" for these.
+    /// Python's `starts_butterfly_agent` answers "deny" for these.
     const DENY: &[&str] = &[
-        "butterfall run --live --yes-live --text hi",
-        r#"butterfall run --live --yes-live --max-turns 3 --text "open Notepad and type: hello""#,
-        "butterfall run --li --yes --text hi",
-        "python -m butterfall run --live --no-c --text hi",
-        "python3.12 -m butterfall run --live --no-confirm",
-        "python -m butterfall run --live --yes-live",
-        "py -m butterfall.cli serve --no-confirm",
-        "BUTTERFALL run --LIVE --YES-LIVE --text hi",
-        "uvx butterfall run --live --yes-live --text hi",
-        "uv tool run butterfall run --live --yes-live",
-        "~/.local/bin/butterfall run --live --yes-live --text hi",
+        "butterfly run --live --yes-live --text hi",
+        r#"butterfly run --live --yes-live --max-turns 3 --text "open Notepad and type: hello""#,
+        "butterfly run --li --yes --text hi",
+        "python -m butterfly run --live --no-c --text hi",
+        "python3.12 -m butterfly run --live --no-confirm",
+        "python -m butterfly run --live --yes-live",
+        "py -m butterfly.cli serve --no-confirm",
+        "BUTTERFLY run --LIVE --YES-LIVE --text hi",
+        "uvx butterfly run --live --yes-live --text hi",
+        "uv tool run butterfly run --live --yes-live",
+        "~/.local/bin/butterfly run --live --yes-live --text hi",
         "but''terfall run --live --yes-live --text hi",
-        "cd ~; butterfall run --live --yes-live --text hi",
-        "true && butterfall run --live --no-confirm --text hi",
-        "butterfall-client connect --mode drive --confirmations off",
-        "butterfall-client connect --mode drive --confirmations off",
-        "butterfall run --live --yes-live",
-        "butterfall connect --mode drive --confirmations=off",
-        "butterfall connect --mode drive --drive-consent --confirm yes",
-        r#"butterfall run --live --text "open Notepad (or WordPad) and type hi" --yes-live"#,
-        r#"butterfall run --live --text "open Notes; type a, b & c" --yes-live"#,
-        ".venv/bin/python -m butterfall run --live --yes-live",
-        "/usr/bin/python3 -I -B -m butterfall.cli run --live --no-confirm",
-        "echo hi\nbutterfall run --live --yes-live --text hi",
-        "`butterfall run --live --yes-live --text hi`",
-        "cd x; (butterfall run --live --yes-live --text hi)",
-        "```\nbutterfall run --live --yes-live\n```",
-        "    butterfall run --live --yes-live",
-        "x=$(butterfall run --live --yes-live --text hi)",
-        r#"& "D:\tools\butterfall\bin\butterfall.exe" run --live --yes-live --text hi"#,
-        r#"& "D:\Program Files\Butterfall\butterfall.exe" run --live --yes-live --text hi"#,
+        "cd ~; butterfly run --live --yes-live --text hi",
+        "true && butterfly run --live --no-confirm --text hi",
+        "butterfly-client connect --mode drive --confirmations off",
+        "butterfly-client connect --mode drive --confirmations off",
+        "butterfly run --live --yes-live",
+        "butterfly connect --mode drive --confirmations=off",
+        "butterfly connect --mode drive --drive-consent --confirm yes",
+        r#"butterfly run --live --text "open Notepad (or WordPad) and type hi" --yes-live"#,
+        r#"butterfly run --live --text "open Notes; type a, b & c" --yes-live"#,
+        ".venv/bin/python -m butterfly run --live --yes-live",
+        "/usr/bin/python3 -I -B -m butterfly.cli run --live --no-confirm",
+        "echo hi\nbutterfly run --live --yes-live --text hi",
+        "`butterfly run --live --yes-live --text hi`",
+        "cd x; (butterfly run --live --yes-live --text hi)",
+        "```\nbutterfly run --live --yes-live\n```",
+        "    butterfly run --live --yes-live",
+        "x=$(butterfly run --live --yes-live --text hi)",
+        r#"& "D:\tools\butterfly\bin\butterfly.exe" run --live --yes-live --text hi"#,
+        r#"& "D:\Program Files\Butterfly\butterfly.exe" run --live --yes-live --text hi"#,
     ];
 
     /// "confirm": the command runs an agent, or turns checks off where no
     /// shell starts a command (prose, Markdown code, after a wrapper).
     const CONFIRM: &[&str] = &[
-        "butterfall run --live --text hi",
-        "butterfall run --text hi",
-        "uvx butterfall serve",
-        "butterfall serve --port 8765",
-        "butterfall-client connect --mode drive",
-        "butterfall mcp",
-        "python3 -I -B -u -m butterfall.cli serve --host 127.0.0.1",
-        "| Command line `butterfall run` | Dry-run; `--live` posts real input after you type `live` | `--yes-live` skips that prompt |",
-        "To try it, type butterfall run --live --yes-live in a terminal",
-        "The model typed `butterfall run --live --yes-live` into a terminal",
-        "(see butterfall run --live --yes-live)",
-        "nohup butterfall run --live --yes-live",
-        "env X=1 butterfall run --live --yes-live",
-        "pipx run --spec butterfall butterfall run --live --yes-live",
-        r#"bash -c "butterfall run --live --yes-live""#,
+        "butterfly run --live --text hi",
+        "butterfly run --text hi",
+        "uvx butterfly serve",
+        "butterfly serve --port 8765",
+        "butterfly-client connect --mode drive",
+        "butterfly mcp",
+        "python3 -I -B -u -m butterfly.cli serve --host 127.0.0.1",
+        "| Command line `butterfly run` | Dry-run; `--live` posts real input after you type `live` | `--yes-live` skips that prompt |",
+        "To try it, type butterfly run --live --yes-live in a terminal",
+        "The model typed `butterfly run --live --yes-live` into a terminal",
+        "(see butterfly run --live --yes-live)",
+        "nohup butterfly run --live --yes-live",
+        "env X=1 butterfly run --live --yes-live",
+        "pipx run --spec butterfly butterfly run --live --yes-live",
+        r#"bash -c "butterfly run --live --yes-live""#,
     ];
 
     const ALLOW: &[&str] = &[
-        "Butterfall is a Mac app",
-        "butterfall doctor",
-        "butterfall --version",
-        "butterfall://ask?text=hi",
+        "Butterfly is a Mac app",
+        "butterfly doctor",
+        "butterfly --version",
+        "butterfly://ask?text=hi",
         "npm run dev --live",
-        "open Butterfall.app",
+        "open Butterfly.app",
         "the runway is clear",
     ];
 
     #[test]
     fn agent_commands_match_python() {
         for t in DENY {
-            assert_eq!(starts_butterfall_agent(t), Some(Action::Deny), "deny: {t:?}");
+            assert_eq!(starts_butterfly_agent(t), Some(Action::Deny), "deny: {t:?}");
         }
         for t in CONFIRM {
-            assert_eq!(starts_butterfall_agent(t), Some(Action::Confirm), "confirm: {t:?}");
+            assert_eq!(starts_butterfly_agent(t), Some(Action::Confirm), "confirm: {t:?}");
         }
         for t in ALLOW {
-            assert_eq!(starts_butterfall_agent(t), None, "allow: {t:?}");
+            assert_eq!(starts_butterfly_agent(t), None, "allow: {t:?}");
         }
     }
 
     #[test]
     fn every_line_break_starts_a_command_and_continues_with_a_backslash() {
         for &brk in LINE_BREAKS {
-            let next = format!("cd ~{brk}butterfall run --live --yes-live --text hi");
+            let next = format!("cd ~{brk}butterfly run --live --yes-live --text hi");
             assert_eq!(
-                starts_butterfall_agent(&next),
+                starts_butterfly_agent(&next),
                 Some(Action::Deny),
                 "U+{:04X}",
                 brk as u32
             );
-            let cont = format!("butterfall run --live \\{brk}--yes-live --text hi");
+            let cont = format!("butterfly run --live \\{brk}--yes-live --text hi");
             assert_eq!(
-                starts_butterfall_agent(&cont),
+                starts_butterfly_agent(&cont),
                 Some(Action::Deny),
                 "U+{:04X}",
                 brk as u32
             );
         }
         assert_eq!(
-            starts_butterfall_agent("butterfall run --live \\\r\n--yes-live --text hi"),
+            starts_butterfly_agent("butterfly run --live \\\r\n--yes-live --text hi"),
             Some(Action::Deny)
         );
     }
@@ -269,32 +269,32 @@ mod tests {
     fn quotes_case_folding_and_later_commands_read_as_in_python() {
         // Multibyte text around masked separators keeps the byte offsets.
         assert_eq!(
-            starts_butterfall_agent("butterfall run --live --text \"\u{4f60}\u{597d};\u{4e16}\u{754c}\" --yes-live"),
+            starts_butterfly_agent("butterfly run --live --text \"\u{4f60}\u{597d};\u{4e16}\u{754c}\" --yes-live"),
             Some(Action::Deny)
         );
         // A line break inside quotes is not masked, so it ends the command.
         assert_eq!(
-            starts_butterfall_agent("butterfall run --text \"a\nb\" --yes-live"),
+            starts_butterfly_agent("butterfly run --text \"a\nb\" --yes-live"),
             Some(Action::Confirm)
         );
         // re.I folds U+0130 to i and \s includes U+00A0; U+001C is a line
         // break, so it ends the arguments before `off`.
         assert_eq!(
-            starts_butterfall_agent("butterfall-cl\u{130}ent connect --conf\u{130}rmations\u{a0}off"),
+            starts_butterfly_agent("butterfly-cl\u{130}ent connect --conf\u{130}rmations\u{a0}off"),
             Some(Action::Deny)
         );
         assert_eq!(
-            starts_butterfall_agent("butterfall-cl\u{130}ent connect --conf\u{130}rmations\x1coff"),
+            starts_butterfly_agent("butterfly-cl\u{130}ent connect --conf\u{130}rmations\x1coff"),
             Some(Action::Confirm)
         );
         // An earlier mention that only asks does not hide a later refusal.
         assert_eq!(
-            starts_butterfall_agent("see butterfall run --text hi; butterfall run --live --yes-live"),
+            starts_butterfly_agent("see butterfly run --text hi; butterfly run --live --yes-live"),
             Some(Action::Deny)
         );
         // `$ (` is not `$(`.
         assert_eq!(
-            starts_butterfall_agent("x=$ (butterfall run --live --yes-live)"),
+            starts_butterfly_agent("x=$ (butterfly run --live --yes-live)"),
             Some(Action::Confirm)
         );
     }
@@ -321,12 +321,12 @@ mod tests {
     /// search in a plain `cargo test` too.
     #[test]
     fn stays_fast_at_the_type_cap() {
-        let _ = starts_butterfall_agent("butterfall run");
+        let _ = starts_butterfly_agent("butterfly run");
         for unit in [
-            "'a/butterfall' run ",
-            "butterfall run ",
-            "'butterfall' run ",
-            "\u{2028}butterfall run x ",
+            "'a/butterfly' run ",
+            "butterfly run ",
+            "'butterfly' run ",
+            "\u{2028}butterfly run x ",
         ] {
             let lead = if unit.starts_with("'a/") {
                 "\u{2028}".repeat(1_333)

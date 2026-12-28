@@ -17,12 +17,12 @@ from io import BytesIO
 from PIL import Image
 
 from brain_host import as_brain_host
-from butterfall.act.executor import ExecResult
-from butterfall.capture.ring import META_GRACE_S, FrameRing, shows_after
-from butterfall.decide.fake import FakeDecider
-from butterfall.providers.fake import FakeProvider
-from butterfall.server.session import HEADER
-from butterfall.types import Frame
+from butterfly.act.executor import ExecResult
+from butterfly.capture.ring import META_GRACE_S, FrameRing, shows_after
+from butterfly.decide.fake import FakeDecider
+from butterfly.providers.fake import FakeProvider
+from butterfly.server.session import HEADER
+from butterfly.types import Frame
 from test_server import client, send, until
 
 TIMEOUT = 1.5
@@ -47,9 +47,9 @@ def click_then_done(monkeypatch):
             for line in ("click 10 10", 'done "clicked"'):
                 yield line + "\n"
 
-    monkeypatch.setattr("butterfall.server.session.get_provider", lambda *_: Planner())
+    monkeypatch.setattr("butterfly.server.session.get_provider", lambda *_: Planner())
     monkeypatch.setattr(
-        "butterfall.server.session.get_decider",
+        "butterfly.server.session.get_decider",
         lambda *_: FakeDecider({"step_done": 0.95, "risk": 0, "needs_replan": 0.05}),
     )
 

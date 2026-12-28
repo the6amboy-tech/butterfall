@@ -12,9 +12,9 @@ import asyncio
 import httpx
 import pytest
 
-from butterfall.decide.fake import FakeDecider
-from butterfall.providers import _http
-from butterfall.providers.base import ProviderError, blip_delay, next_step, parse_retry_after
+from butterfly.decide.fake import FakeDecider
+from butterfly.providers import _http
+from butterfly.providers.base import ProviderError, blip_delay, next_step, parse_retry_after
 from test_brain import _clicks, _live
 from test_unreadable_reply_retry import Planner, turn_of
 

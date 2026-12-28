@@ -12,25 +12,25 @@ from PIL import Image
 
 from ws_test_server import socket_dir, ws_connection, ws_endpoint
 
-from butterfall.act.executor import Executor
-from butterfall.act.quartz import DryRunBackend
-from butterfall.brain import Brain, BrainConfig
-from butterfall.capture.ring import FrameRing
-from butterfall.cli import pointer_check
-from butterfall.clock import SessionClock
-from butterfall.commands import Command, Rejected, parse_line
-from butterfall.config import Config, load_config
-from butterfall.decide.fake import FakeDecider
-from butterfall.point import PointerError, get_pointer, guard_for, pointer_url
-from butterfall.point.dexter import DexterPointer, PointResult, cleartext_remote, probe
-from butterfall.point.gestures import Gesture, Lane, classify
-from butterfall.point.wire import Rect, WireError, decode
-from butterfall.privacy import box_around
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import SafetyGate
-from butterfall.safety.killswitch import KillSwitch
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.act.executor import Executor
+from butterfly.act.quartz import DryRunBackend
+from butterfly.brain import Brain, BrainConfig
+from butterfly.capture.ring import FrameRing
+from butterfly.cli import pointer_check
+from butterfly.clock import SessionClock
+from butterfly.commands import Command, Rejected, parse_line
+from butterfly.config import Config, load_config
+from butterfly.decide.fake import FakeDecider
+from butterfly.point import PointerError, get_pointer, guard_for, pointer_url
+from butterfly.point.dexter import DexterPointer, PointResult, cleartext_remote, probe
+from butterfly.point.gestures import Gesture, Lane, classify
+from butterfly.point.wire import Rect, WireError, decode
+from butterfly.privacy import box_around
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import SafetyGate
+from butterfly.safety.killswitch import KillSwitch
+from butterfly.server.session import Session
+from butterfly.types import Frame
 from brain_host import as_brain_host
 
 
@@ -185,7 +185,7 @@ def test_classify_reads_each_dexter_gesture():
     assert classify(rows(0.2, 0.3, left=(1, 0, 0, 0)), held=True).kind == "release"
 
 
-def test_lane_maps_gestures_to_gated_butterfall_lines():
+def test_lane_maps_gestures_to_gated_butterfly_lines():
     cap = Rect(50, 40, 300, 200)
     lane = Lane(cap)
 
@@ -241,7 +241,7 @@ def test_pointer_streams_masked_capture_and_maps_steps_to_lines():
 
 
 def test_pointer_times_out_without_the_last_command_ack(monkeypatch):
-    monkeypatch.setattr("butterfall.point.dexter.STEP_TIMEOUT_S", 0.01)
+    monkeypatch.setattr("butterfly.point.dexter.STEP_TIMEOUT_S", 0.01)
     steps = [(rows(0.5, 0.5, left=(1, 0, 0, 0)), None), (rows(0.5, 0.5), "complete")]
     lines = []
 
@@ -402,8 +402,8 @@ def test_pointer_lines_cannot_nest_a_point():
 def test_background_point_goes_through_session_brain_and_wire_sink(monkeypatch):
     """A point line in background mode: each pointer line gets a cmd id, the
     gate and a computer.commands round trip in background mode; nothing else."""
-    from butterfall.server import Hub
-    from butterfall.server.session import HEADER
+    from butterfly.server import Hub
+    from butterfly.server.session import HEADER
 
     pointer = ScriptedPointer(["move 150 100", "click 200 150"])
     monkeypatch.setattr(Session, "pointer", lambda self: pointer if self.target_app else None)
@@ -499,8 +499,8 @@ def empty_config(tmp_path):
 
 
 def test_pointer_config_and_url_rules(monkeypatch, empty_config):
-    monkeypatch.setenv("BUTTERFALL_POINTER", "dexter")
-    monkeypatch.setenv("BUTTERFALL_DEXTER_URL", "ws://127.0.0.1:8770/ws")
+    monkeypatch.setenv("BUTTERFLY_POINTER", "dexter")
+    monkeypatch.setenv("BUTTERFLY_DEXTER_URL", "ws://127.0.0.1:8770/ws")
     cfg = load_config(empty_config)
     assert pointer_url(cfg.pointer, cfg) == "ws://127.0.0.1:8770/ws"
     assert pointer_url("dexter:wss://gpu.example:443/ws", cfg) == "wss://gpu.example:443/ws"
@@ -520,7 +520,7 @@ def test_pointer_config_and_url_rules(monkeypatch, empty_config):
 
 
 def test_url_errors_never_print_a_secret():
-    from butterfall.point.dexter import check_url
+    from butterfly.point.dexter import check_url
 
     at = chr(64)
     bad = [
@@ -549,7 +549,7 @@ def test_remote_cleartext_needs_an_explicit_opt_in(monkeypatch, empty_config):
         pointer_url("dexter:ws://10.0.0.5:8765/ws", cfg)
     with pytest.raises(PointerError, match="unencrypted"):
         pointer_url("dexter:ws://gpu.example:8765/ws", cfg)
-    monkeypatch.setenv("BUTTERFALL_DEXTER_ALLOW_CLEARTEXT", "1")
+    monkeypatch.setenv("BUTTERFLY_DEXTER_ALLOW_CLEARTEXT", "1")
     cfg = load_config(empty_config)
     assert cfg.dexter_allow_cleartext is True
     assert pointer_url("dexter:ws://10.0.0.5:8765/ws", cfg) == "ws://10.0.0.5:8765/ws"
@@ -559,7 +559,7 @@ def test_doctor_pointer_check():
     line, fix = pointer_check(Config())
     assert line.startswith("off") and fix is None
     line, fix = pointer_check(Config(pointer="dexter"))
-    assert "MISCONFIGURED" in line and "BUTTERFALL_DEXTER_URL" in fix
+    assert "MISCONFIGURED" in line and "BUTTERFLY_DEXTER_URL" in fix
 
     async def up(url, key):
         return "model dexter-1-0.8b, 30 Hz, handshake 4 ms"
@@ -589,7 +589,7 @@ def test_probe_handshake_sends_no_frames():
 
 
 def test_mcp_point_tool_quotes_the_instruction():
-    from butterfall.mcp import build
+    from butterfly.mcp import build
 
     class Bridge:
         async def call(self, op, **args):
@@ -603,7 +603,7 @@ def test_mcp_point_tool_quotes_the_instruction():
     server = build(bridge)
 
     async def go():
-        return await server.call_tool("butterfall_point", {"instruction": 'Click "Apply" \\ now'})
+        return await server.call_tool("butterfly_point", {"instruction": 'Click "Apply" \\ now'})
 
     asyncio.run(go())
     op, args = bridge.last

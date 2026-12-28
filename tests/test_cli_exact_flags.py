@@ -4,7 +4,7 @@ typed command could turn a new agent's checks off."""
 
 import pytest
 
-from butterfall.cli import build_parser
+from butterfly.cli import build_parser
 
 
 @pytest.mark.parametrize(

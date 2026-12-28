@@ -10,12 +10,12 @@ import asyncio
 
 import pytest
 
-from butterfall.brain import Brain, BrainConfig, system_prompt
-from butterfall.capture.ring import FrameRing
-from butterfall.clock import SessionClock
-from butterfall.act.executor import Executor
-from butterfall.act.quartz import DryRunBackend
-from butterfall.commands import (
+from butterfly.brain import Brain, BrainConfig, system_prompt
+from butterfly.capture.ring import FrameRing
+from butterfly.clock import SessionClock
+from butterfly.act.executor import Executor
+from butterfly.act.quartz import DryRunBackend
+from butterfly.commands import (
     NORM1000,
     PIXELS,
     Command,
@@ -25,13 +25,13 @@ from butterfall.commands import (
     parse_all,
     parse_line,
 )
-from butterfall.config import Config
-from butterfall.decide.fake import FakeDecider
-from butterfall.providers import get_provider
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import SafetyGate
-from butterfall.safety.killswitch import KillSwitch
-from butterfall.types import Frame
+from butterfly.config import Config
+from butterfly.decide.fake import FakeDecider
+from butterfly.providers import get_provider
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import SafetyGate
+from butterfly.safety.killswitch import KillSwitch
+from butterfly.types import Frame
 from brain_host import as_brain_host
 
 
@@ -212,7 +212,7 @@ def test_prompt_names_the_grid_only_for_grid_models():
 
 def test_prompt_uses_menus_by_keyboard_and_its_keys_parse(monkeypatch):
     from types import SimpleNamespace
-    from butterfall import platforms
+    from butterfly import platforms
 
     monkeypatch.setattr(platforms, "sys", SimpleNamespace(platform="darwin"))
     for space in (PIXELS, NORM1000):

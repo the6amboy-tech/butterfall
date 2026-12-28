@@ -1,17 +1,17 @@
 //! The owner proof between a launcher-started brain and this client, the
 //! same handshake as the Mac app (`BrainLaunch.ownerProof`) and the brain
 //! (`server/__init__.py`): whoever starts the brain gives it a fresh random
-//! token in `BUTTERFALL_OWNER_TOKEN`. The client sends a fresh nonce and
-//! HMAC-SHA256(token, "butterfall owner app\n" + nonce) in `session.create`;
-//! the brain answers HMAC-SHA256(token, "butterfall owner brain\n" + nonce) in
+//! token in `BUTTERFLY_OWNER_TOKEN`. The client sends a fresh nonce and
+//! HMAC-SHA256(token, "butterfly owner app\n" + nonce) in `session.create`;
+//! the brain answers HMAC-SHA256(token, "butterfly owner brain\n" + nonce) in
 //! `session.created`. The token itself never crosses the socket, and a
 //! program that only holds the port cannot answer.
 
 /// The variable the brain reads its token from (and the launcher sets).
-pub const TOKEN_ENV: &str = "BUTTERFALL_OWNER_TOKEN";
+pub const TOKEN_ENV: &str = "BUTTERFLY_OWNER_TOKEN";
 /// The brain URL the launcher started that brain on: the token only proves
 /// a brain at this address.
-pub const BRAIN_ENV: &str = "BUTTERFALL_OWNER_BRAIN";
+pub const BRAIN_ENV: &str = "BUTTERFLY_OWNER_BRAIN";
 
 use std::net::{SocketAddr, TcpStream};
 use std::time::{Duration, Instant};
@@ -28,8 +28,8 @@ pub enum Role {
 impl Role {
     fn label(self) -> &'static [u8] {
         match self {
-            Role::App => b"butterfall owner app\n",
-            Role::Brain => b"butterfall owner brain\n",
+            Role::App => b"butterfly owner app\n",
+            Role::Brain => b"butterfly owner brain\n",
         }
     }
 }
@@ -66,10 +66,10 @@ pub fn from_env(brain: &str) -> Option<String> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Listener {
     Nothing,
-    /// A Butterfall brain: it upgrades `/v1/butterfall-probe` and closes it with
+    /// A Butterfly brain: it upgrades `/v1/butterfly-probe` and closes it with
     /// 1008 before any session exists (`server/__init__.py` `websocket`).
     /// No session, key or frame is involved.
-    Butterfall,
+    Butterfly,
     /// Any other program (another app holding the port).
     Other,
 }
@@ -83,7 +83,7 @@ pub fn listener(addr: SocketAddr, timeout: Duration) -> Listener {
     let deadline = Instant::now() + timeout;
     let _ = stream.set_read_timeout(Some(timeout));
     let _ = stream.set_write_timeout(Some(timeout));
-    let url = format!("ws://{addr}/v1/butterfall-probe");
+    let url = format!("ws://{addr}/v1/butterfly-probe");
     let Ok((mut ws, _)) = tungstenite::client::client(url.as_str(), stream) else {
         return Listener::Other;
     };
@@ -93,7 +93,7 @@ pub fn listener(addr: SocketAddr, timeout: Duration) -> Listener {
             return Listener::Other;
         }
         match ws.read() {
-            Ok(Message::Close(Some(frame))) if frame.code == CloseCode::Policy => return Listener::Butterfall,
+            Ok(Message::Close(Some(frame))) if frame.code == CloseCode::Policy => return Listener::Butterfly,
             Ok(Message::Close(_)) | Err(_) => return Listener::Other,
             Ok(_) => {}
         }
@@ -106,7 +106,7 @@ pub enum Place {
     /// Start our brain here. `moved`: the asked port was held by another
     /// program, and this note says so.
     Start { addr: SocketAddr, moved: Option<String> },
-    /// A Butterfall brain someone else runs answers at the asked address: use
+    /// A Butterfly brain someone else runs answers at the asked address: use
     /// it, unverified.
     Use(SocketAddr),
 }
@@ -123,7 +123,7 @@ pub fn place(asked: SocketAddr, probe: &dyn Fn(SocketAddr) -> Listener) -> Resul
                 moved: None,
             });
         }
-        Listener::Butterfall => return Ok(Place::Use(asked)),
+        Listener::Butterfly => return Ok(Place::Use(asked)),
         Listener::Other => {}
     }
     let last = asked.port().saturating_add(MORE_PORTS);
@@ -131,7 +131,7 @@ pub fn place(asked: SocketAddr, probe: &dyn Fn(SocketAddr) -> Listener) -> Resul
         let addr = SocketAddr::new(asked.ip(), port);
         if probe(addr) == Listener::Nothing {
             let moved = format!(
-                "Port {} is used by another program (not a Butterfall brain), so Butterfall's brain listens on {port} this time.",
+                "Port {} is used by another program (not a Butterfly brain), so Butterfly's brain listens on {port} this time.",
                 asked.port()
             );
             return Ok(Place::Start {
@@ -147,8 +147,8 @@ pub fn place(asked: SocketAddr, probe: &dyn Fn(SocketAddr) -> Listener) -> Resul
         format!("ss -ltnp | grep :{p}")
     };
     Err(format!(
-        "Port {p} is used by another program (not a Butterfall brain), and so are ports {} to {last}. \
-         Close the program using port {p} (see which one with: {which}), then start Butterfall again.",
+        "Port {p} is used by another program (not a Butterfly brain), and so are ports {} to {last}. \
+         Close the program using port {p} (see which one with: {which}), then start Butterfly again.",
         p.saturating_add(1)
     ))
 }
@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn proofs_are_the_brains_proofs() {
-        // Python: hmac.new(b"t" * 32, b"butterfall owner app\n" + b"n" * 32, sha256).hexdigest()
+        // Python: hmac.new(b"t" * 32, b"butterfly owner app\n" + b"n" * 32, sha256).hexdigest()
         let token = "t".repeat(32);
         let nonce = "n".repeat(32);
         let app = proof(&token, Role::App, &nonce);
@@ -280,8 +280,8 @@ mod tests {
     }
 
     // Computed with the brain's own owner_proof (server/__init__.py).
-    const PY_APP: &str = "3f540045e275352003cac7dec96ca814aea2e6e914b78956932de6084ea556cb";
-    const PY_BRAIN: &str = "a94d3206f05c8d2fa71e361a087341e0c10377bf8b22a9937abc5653d7e4cd7b";
+    const PY_APP: &str = "0857abed1ed91d58dfd19702d0d809a8ff8a6758bf2adefe91284e41dd611574";
+    const PY_BRAIN: &str = "c66cfa503136289842903b5072874ac00614457c052d49a42dc7ce0b18c60220";
 
     #[test]
     fn random_hex_is_fresh_and_long_enough_for_the_brain() {
@@ -312,12 +312,12 @@ mod tests {
                 moved: None
             })
         );
-        let butterfall = |_: SocketAddr| Listener::Butterfall;
-        assert_eq!(place(addr(8765), &butterfall), Ok(Place::Use(addr(8765))));
-        // 8765 is another program, 8766 a Butterfall brain we cannot prove: skip both.
+        let butterfly = |_: SocketAddr| Listener::Butterfly;
+        assert_eq!(place(addr(8765), &butterfly), Ok(Place::Use(addr(8765))));
+        // 8765 is another program, 8766 a Butterfly brain we cannot prove: skip both.
         let busy = |a: SocketAddr| match a.port() {
             8765 => Listener::Other,
-            8766 => Listener::Butterfall,
+            8766 => Listener::Butterfly,
             _ => Listener::Nothing,
         };
         match place(addr(8765), &busy).unwrap() {
@@ -340,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn the_probe_tells_a_butterfall_brain_from_another_program_and_an_empty_port() {
+    fn the_probe_tells_a_butterfly_brain_from_another_program_and_an_empty_port() {
         use std::io::{Read, Write};
         use std::net::TcpListener;
 
@@ -373,7 +373,7 @@ mod tests {
             let _ = ws.close(Some(frame));
             let _ = ws.read();
         });
-        assert_eq!(listener(brain_addr, wait), Listener::Butterfall);
+        assert_eq!(listener(brain_addr, wait), Listener::Butterfly);
         t.join().unwrap();
     }
 }

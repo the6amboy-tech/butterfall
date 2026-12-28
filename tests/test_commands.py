@@ -1,4 +1,4 @@
-from butterfall.commands import Command, LineParser, Rejected, parse_all, parse_line
+from butterfly.commands import Command, LineParser, Rejected, parse_all, parse_line
 
 
 def cmd(line, **kw):

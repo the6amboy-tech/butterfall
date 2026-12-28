@@ -7,8 +7,8 @@ import math
 import random
 from pathlib import Path
 
-from butterfall.audio import EnergyVAD, read_wav
-from butterfall.audio.sources import resample
+from butterfly.audio import EnergyVAD, read_wav
+from butterfly.audio.sources import resample
 
 RATE = 16000
 FIX = Path(__file__).parent / "fixtures" / "voice"
@@ -111,6 +111,6 @@ def test_recorded_speech_with_pauses_is_never_cut_before_it_ends():
 
 
 def _db(pcm):
-    from butterfall.audio import rms_dbfs
+    from butterfly.audio import rms_dbfs
 
     return rms_dbfs(pcm)

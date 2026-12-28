@@ -1,17 +1,17 @@
 #!/usr/bin/env swift
-// Convert Butterfall's canonical artwork to the macOS icon format.
+// Convert Butterfly's canonical artwork to the macOS icon format.
 // Run from the repository root: swift app/scripts/make_icon.swift [output.icns]
 import AppKit
 import Foundation
 
 let outPath = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "app/Resources/AppIcon.icns"
-guard let source = NSImage(contentsOfFile: "assets/butterfall-icon.png") else {
-    fputs("missing assets/butterfall-icon.png; run from the repository root\n", stderr)
+guard let source = NSImage(contentsOfFile: "assets/butterfly-icon.png") else {
+    fputs("missing assets/butterfly-icon.png; run from the repository root\n", stderr)
     exit(1)
 }
 let fm = FileManager.default
 let temp = URL(fileURLWithPath: NSTemporaryDirectory())
-    .appendingPathComponent("Butterfall-\(ProcessInfo.processInfo.processIdentifier).iconset")
+    .appendingPathComponent("Butterfly-\(ProcessInfo.processInfo.processIdentifier).iconset")
 try fm.createDirectory(at: temp, withIntermediateDirectories: true)
 defer { try? fm.removeItem(at: temp) }
 for points in [16, 32, 128, 256, 512] {
@@ -38,7 +38,7 @@ process.arguments = ["-c", "icns", temp.path, "-o", output.path]
 try process.run()
 process.waitUntilExit()
 guard process.terminationStatus == 0 else { exit(process.terminationStatus) }
-if let preview = ProcessInfo.processInfo.environment["BUTTERFALL_ICON_PREVIEW"], !preview.isEmpty {
+if let preview = ProcessInfo.processInfo.environment["BUTTERFLY_ICON_PREVIEW"], !preview.isEmpty {
     try? fm.removeItem(atPath: preview)
     try fm.copyItem(at: temp.appendingPathComponent("icon_512x512.png"), to: URL(fileURLWithPath: preview))
 }

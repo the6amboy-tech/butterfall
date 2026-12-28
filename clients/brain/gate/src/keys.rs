@@ -1,12 +1,12 @@
 //! Key names as the gate reads a client's report of held keys: port of
-//! `_reported_name` in `butterfall/server/dispatch.py`. The key tables and
-//! `normalize_key` are the line parser's (`butterfall_lines::keys`), and
+//! `_reported_name` in `butterfly/server/dispatch.py`. The key tables and
+//! `normalize_key` are the line parser's (`butterfly_lines::keys`), and
 //! `strip` and `lower` read characters as Python does
-//! (`butterfall_pycompat::text`). `tests/parity.rs` checks every name, alias
+//! (`butterfly_pycompat::text`). `tests/parity.rs` checks every name, alias
 //! and swept code point against Python.
 
-use butterfall_lines::keys::normalize_key;
-use butterfall_pycompat::text::{lower, strip};
+use butterfly_lines::keys::normalize_key;
+use butterfly_pycompat::text::{lower, strip};
 
 /// `_reported_name`: a client's held-key name as the gate names it.
 /// mouse_left is the mouse; the Windows and Linux clients send ctrl, alt

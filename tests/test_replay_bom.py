@@ -2,8 +2,8 @@ from codecs import BOM_UTF8
 
 import pytest
 
-from butterfall.cli import main
-from butterfall.telemetry import read_run
+from butterfly.cli import main
+from butterfly.telemetry import read_run
 
 
 def test_replay_accepts_powershell_utf8_without_changing_event_text(tmp_path, capsys):

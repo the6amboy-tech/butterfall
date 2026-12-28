@@ -1,17 +1,17 @@
 import asyncio
 from unittest.mock import patch
 
-from butterfall.act.ax import AXElement
-from butterfall.act.executor import Executor
-from butterfall.act.quartz import DryRunBackend
-from butterfall.brain import Brain, BrainConfig, timing_table
-from butterfall.capture.ring import FrameRing
-from butterfall.clock import SessionClock
-from butterfall.decide.fake import FakeDecider
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import SafetyGate
-from butterfall.safety.killswitch import KillSwitch
-from butterfall.types import DisplayGeometry, Frame
+from butterfly.act.ax import AXElement
+from butterfly.act.executor import Executor
+from butterfly.act.quartz import DryRunBackend
+from butterfly.brain import Brain, BrainConfig, timing_table
+from butterfly.capture.ring import FrameRing
+from butterfly.clock import SessionClock
+from butterfly.decide.fake import FakeDecider
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import SafetyGate
+from butterfly.safety.killswitch import KillSwitch
+from butterfly.types import DisplayGeometry, Frame
 
 DISPLAY = DisplayGeometry(1, 0, 0, 1512, 982, 2.0)
 
@@ -68,7 +68,7 @@ def test_a_rejected_line_stops_the_rest_of_its_reply_but_not_the_run():
 
 
 def test_repeated_invalid_click_syntax_stops_without_burning_every_turn():
-    from butterfall.brain.loop import REFUSED_TURNS_LIMIT
+    from butterfly.brain.loop import REFUSED_TURNS_LIMIT
 
     brain, provider, backend, _ = make("click 2\n", max_turns=12)
     result = asyncio.run(brain.run("Calculate two plus two"))
@@ -316,7 +316,7 @@ def test_step_done_timeout_does_not_report_success_or_repeat_an_action():
 
 
 def test_missing_step_done_probability_is_unverified():
-    from butterfall.decide.base import Answer
+    from butterfly.decide.base import Answer
 
     class NoProbability(FakeDecider):
         async def decide(self, questions, **kwargs):
@@ -560,7 +560,7 @@ def test_a_change_stamped_with_the_dispatch_time_still_counts_as_a_change():
 
 def test_app_relaunch_loop_stops_before_dependent_keys_even_when_screen_moves(monkeypatch):
     from brain_host import as_brain_host
-    from butterfall.act.executor import ExecResult
+    from butterfly.act.executor import ExecResult
 
     as_brain_host(monkeypatch, "macos")
 

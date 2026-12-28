@@ -23,7 +23,7 @@ if not shutil.which("sh"):
 DEV = '  1) 0123456789ABCDEF0123456789ABCDEF01234567 "Apple Development: Ada Lovelace (TEAM123456)"'
 DEV2 = '  2) 89ABCDEF0123456789ABCDEF0123456789ABCDEF "Apple Development: Grace Hopper (TEAM654321)"'
 DEVID = '  1) FEDCBA9876543210FEDCBA9876543210FEDCBA98 "Developer ID Application: Ada Lovelace (TEAM123456)"'
-LOCAL = '  1) 1111111111111111111111111111111111111111 "Butterfall Local Signing"'
+LOCAL = '  1) 1111111111111111111111111111111111111111 "Butterfly Local Signing"'
 FOOTER = "     {n} valid identities found"
 
 
@@ -53,7 +53,7 @@ def listing(*lines: str) -> str:
         ((), False, "local"),
         ((DEV,), False, "dev 0123456789ABCDEF0123456789ABCDEF01234567 Apple Development: Ada Lovelace (TEAM123456)"),
         ((DEV, DEV2), False, "local"),  # two: no guessing which one is the user's
-        ((DEVID,), False, "local"),  # a Developer ID is for releases (BUTTERFALL_SIGN_ID), never picked by itself
+        ((DEVID,), False, "local"),  # a Developer ID is for releases (BUTTERFLY_SIGN_ID), never picked by itself
         (
             (DEVID, DEV),
             False,
@@ -80,11 +80,11 @@ def test_a_bad_signing_mode_is_refused_before_anything_runs(tmp_path):
     fake.chmod(0o755)
     done = subprocess.run(
         ["sh", str(BUNDLE)],
-        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path), "BUTTERFALL_SIGNING": "bogus"},
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path), "BUTTERFLY_SIGNING": "bogus"},
         capture_output=True,
         text=True,
     )
-    assert done.returncode == 2 and "BUTTERFALL_SIGNING must be adhoc or stable" in done.stderr
+    assert done.returncode == 2 and "BUTTERFLY_SIGNING must be adhoc or stable" in done.stderr
     assert not (tmp_path / "security.ran").exists()
 
 
@@ -95,22 +95,22 @@ def make_dry(target: str) -> str:
 
 
 def test_make_app_is_stable_and_make_app_adhoc_undoes_it():
-    assert "BUTTERFALL_SIGNING=stable scripts/install.sh" in make_dry("app")
-    assert "BUTTERFALL_SIGNING=stable scripts/install.sh --debug" in make_dry("app-debug")
-    assert "BUTTERFALL_SIGNING=stable scripts/install.sh" in make_dry("app-stable")  # the old name still works
-    assert "BUTTERFALL_SIGNING=adhoc scripts/install.sh" in make_dry("app-adhoc")
+    assert "BUTTERFLY_SIGNING=stable scripts/install.sh" in make_dry("app")
+    assert "BUTTERFLY_SIGNING=stable scripts/install.sh --debug" in make_dry("app-debug")
+    assert "BUTTERFLY_SIGNING=stable scripts/install.sh" in make_dry("app-stable")  # the old name still works
+    assert "BUTTERFLY_SIGNING=adhoc scripts/install.sh" in make_dry("app-adhoc")
     forget = make_dry("forget-signing")
-    assert "security delete-keychain" in forget and "butterfall-signing.keychain-db" in forget
+    assert "security delete-keychain" in forget and "butterfly-signing.keychain-db" in forget
     assert "signing-keychain.pass" in forget
 
 
 def test_a_source_install_defaults_to_stable_and_the_dmg_never_does():
     install = (ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
-    assert 'BUTTERFALL_SIGNING="${BUTTERFALL_SIGNING:-stable}" "$ROOT/app/scripts/bundle.sh"' in install
+    assert 'BUTTERFLY_SIGNING="${BUTTERFLY_SIGNING:-stable}" "$ROOT/app/scripts/bundle.sh"' in install
     dmg = (ROOT / "scripts" / "build_dmg.sh").read_text(encoding="utf-8")
-    assert 'BUTTERFALL_SIGNING=adhoc BUTTERFALL_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"' in dmg
+    assert 'BUTTERFLY_SIGNING=adhoc BUTTERFLY_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"' in dmg
     # A bare bundle.sh stays ad hoc: only make app and install.sh ask for stable.
-    assert 'SIGNING="${BUTTERFALL_SIGNING:-adhoc}"' in BUNDLE.read_text(encoding="utf-8")
+    assert 'SIGNING="${BUTTERFLY_SIGNING:-adhoc}"' in BUNDLE.read_text(encoding="utf-8")
 
 
 def test_the_build_output_says_what_it_did_and_how_to_undo_it():

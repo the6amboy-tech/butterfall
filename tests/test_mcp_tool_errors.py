@@ -1,6 +1,6 @@
 """Every MCP tool answers a bad argument with an error, and names what to fix.
 
-A caller of `butterfall_act` or `butterfall_point` is another agent, not a person
+A caller of `butterfly_act` or `butterfly_point` is another agent, not a person
 reading a traceback: it gets one tool result and has to act on it. So a bad
 argument comes back as `isError`, with a sentence that says which argument is
 wrong, and never as a stack.
@@ -13,18 +13,18 @@ import asyncio
 import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from butterfall.mcp import build
+from butterfly.mcp import build
 from test_server import client
 
 BAD_CALLS = [
-    ("butterfall_run_task", {"text": ""}),
-    ("butterfall_run_task", {"text": "x", "provider": "bogus:y"}),
-    ("butterfall_act", {"lines": []}),
-    ("butterfall_act", {"lines": ["bogus"]}),
-    ("butterfall_task_status", {"id": 999}),
-    ("butterfall_point", {"instruction": ""}),
-    ("butterfall_decide", {"questions": [{"name": "q"}]}),
-    ("butterfall_set_mode", {"mode": "drive"}),
+    ("butterfly_run_task", {"text": ""}),
+    ("butterfly_run_task", {"text": "x", "provider": "bogus:y"}),
+    ("butterfly_act", {"lines": []}),
+    ("butterfly_act", {"lines": ["bogus"]}),
+    ("butterfly_task_status", {"id": 999}),
+    ("butterfly_point", {"instruction": ""}),
+    ("butterfly_decide", {"questions": [{"name": "q"}]}),
+    ("butterfly_set_mode", {"mode": "drive"}),
 ]
 
 
@@ -53,7 +53,7 @@ def test_point_says_the_instruction_is_missing():
 
     async def run():
         async with client() as (ws, s), create_connected_server_and_client_session(build(s)) as c:
-            return error_text(await c.call_tool("butterfall_point", {"instruction": ""}))
+            return error_text(await c.call_tool("butterfly_point", {"instruction": ""}))
 
     text = asyncio.run(run())
     assert "instruction" in text and "invalid command batch" not in text

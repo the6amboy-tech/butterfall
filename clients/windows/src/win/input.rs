@@ -8,10 +8,10 @@
 
 use std::time::Duration;
 
-use butterfall_client_core::backend::Input;
-use butterfall_client_core::plan::{Held, PlannedEvent};
-use butterfall_client_core::privacy::TargetBinding;
-use butterfall_client_core::protocol::Mode;
+use butterfly_client_core::backend::Input;
+use butterfly_client_core::plan::{Held, PlannedEvent};
+use butterfly_client_core::privacy::TargetBinding;
+use butterfly_client_core::protocol::Mode;
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::UI::Input::KeyboardAndMouse::{

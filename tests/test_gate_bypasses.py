@@ -20,11 +20,11 @@ import json
 
 import pytest
 
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.elements import parse_table
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import SafetyGate
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.elements import parse_table
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import SafetyGate
 
 from brain_host import as_brain_host
 from test_elements import client, payload
@@ -50,9 +50,9 @@ async def replay(monkeypatch, elements, script, task="Tidy up.", focus=None, mod
     """Run `task`; the fake planner writes `script`, every risk question
     scores 0.1, and the client reports `focus` as its ax_focus. Returns the
     lines the client ran and the confirmation summaries, refusing each one."""
-    monkeypatch.setenv("BUTTERFALL_FAKE_ANSWERS", json.dumps({"risk": LOW, "step_done": 1.0}))
+    monkeypatch.setenv("BUTTERFLY_FAKE_ANSWERS", json.dumps({"risk": LOW, "step_done": 1.0}))
     planner = FakeProvider(script=[script])
-    monkeypatch.setattr("butterfall.server.session.get_provider", lambda *_: planner)
+    monkeypatch.setattr("butterfly.server.session.get_provider", lambda *_: planner)
     ran, asked = [], []
     as_brain_host(monkeypatch, platform)
     async with client(decider="fake", mode=mode, platform=platform) as (ws, s):

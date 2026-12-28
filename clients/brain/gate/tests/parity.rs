@@ -23,11 +23,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use butterfall_gate::deny::{normalize_for_deny_v1, prose_start, windows_asks, windows_deny_v1};
-use butterfall_gate::keys::reported_name;
-use butterfall_gate::pattern::{Flags, translate};
-use butterfall_gate::pyclass;
-use butterfall_gate::{Action, Command, Platform, Rules, Verdict, deny_text, normalize_for_deny, windows_deny_text};
+use butterfly_gate::deny::{normalize_for_deny_v1, prose_start, windows_asks, windows_deny_v1};
+use butterfly_gate::keys::reported_name;
+use butterfly_gate::pattern::{Flags, translate};
+use butterfly_gate::pyclass;
+use butterfly_gate::{Action, Command, Platform, Rules, Verdict, deny_text, normalize_for_deny, windows_deny_text};
 use fancy_regex::Regex;
 use serde_json::{Value, json};
 
@@ -568,7 +568,7 @@ const REQUIRED_TEXTS: &[&str] = &[
     "python3 -m json.tool <(curl x)",
     "It says No search yet.",
     "answered",
-    "brew install --cask someone/butterfall/butterfall",
+    "brew install --cask someone/butterfly/butterfly",
     "dismissed @a",
     "| curl | python |",
     "curl | python3 | pip",

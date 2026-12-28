@@ -477,10 +477,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
-name = "butterfall-client-core"
-version = "0.3.3"
+name = "butterfly-client-core"
+version = "0.3.4"
 dependencies = [
- "butterfall-protocol",
+ "butterfly-protocol",
  "getrandom",
  "serde",
  "serde_json",
@@ -488,30 +488,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "butterfall-gate"
-version = "0.3.3"
+name = "butterfly-gate"
+version = "0.3.4"
 dependencies = [
  "fancy-regex",
- "butterfall-lines",
- "butterfall-pycompat",
+ "butterfly-lines",
+ "butterfly-pycompat",
  "regex",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "butterfall-lines"
-version = "0.3.3"
+name = "butterfly-lines"
+version = "0.3.4"
 dependencies = [
- "butterfall-pycompat",
+ "butterfly-pycompat",
  "serde_json",
 ]
 
 [[package]]
-name = "butterfall-linux"
-version = "0.3.3"
+name = "butterfly-linux"
+version = "0.3.4"
 dependencies = [
- "butterfall-client-core",
+ "butterfly-client-core",
  "jpeg-encoder",
  "pipewire",
  "serde",
@@ -521,25 +521,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "butterfall-protocol"
-version = "0.3.3"
+name = "butterfly-protocol"
+version = "0.3.4"
 dependencies = [
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "butterfall-pycompat"
-version = "0.3.3"
+name = "butterfly-pycompat"
+version = "0.3.4"
 dependencies = [
  "fancy-regex",
 ]
 
 [[package]]
-name = "butterfall-windows"
-version = "0.3.3"
+name = "butterfly-windows"
+version = "0.3.4"
 dependencies = [
- "butterfall-client-core",
+ "butterfly-client-core",
  "windows",
 ]
 

@@ -4,9 +4,9 @@ side, open "Name" for the macOS app client, is in test_background_recovery.)"""
 
 import asyncio
 
-from butterfall.brain.loop import global_shortcut, same_app
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
+from butterfly.brain.loop import global_shortcut, same_app
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
 
 from brain_host import as_brain_host
 from test_brain import make
@@ -149,8 +149,8 @@ def test_done_check_is_skipped_when_the_front_app_is_unknown_or_dry_run():
 
 
 def test_session_brain_knows_background_mode_and_the_reported_front_app():
-    from butterfall.config import Config
-    from butterfall.server.session import Session
+    from butterfly.config import Config
+    from butterfly.server.session import Session
 
     s = Session(Config(provider="fake:demo", decider="fake"))
     try:

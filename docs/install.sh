@@ -1,29 +1,29 @@
 #!/bin/sh
-# Install Butterfall, the open-source voice and screen agent, in one line:
+# Install Butterfly, the open-source voice and screen agent, in one line:
 #
-#   curl -fsSL https://the6amboy-tech.github.io/butterfall/install.sh | sh
+#   curl -fsSL https://the6amboy-tech.github.io/butterfly/install.sh | sh
 #
-# macOS 14+: downloads Butterfall-macOS.dmg from the latest release of
-# https://github.com/the6amboy-tech/butterfall, checks it against SHA256SUMS from the same release, copies
-# Butterfall.app to /Applications (or ~/Applications when /Applications is not
+# macOS 14+: downloads Butterfly-macOS.dmg from the latest release of
+# https://github.com/the6amboy-tech/butterfly, checks it against SHA256SUMS from the same release, copies
+# Butterfly.app to /Applications (or ~/Applications when /Applications is not
 # writable), clears the download quarantine flag on that app only, and opens it.
-# Linux: puts the AppImage in ~/.local/bin/butterfall after the same check.
+# Linux: puts the AppImage in ~/.local/bin/butterfly after the same check.
 # Windows: prints the MSI link.
 #
 # A checksum that is missing or does not match stops the script before
 # anything is mounted or installed. It never uses sudo.
 #
 # Optional settings (environment):
-#   BUTTERFALL_INSTALL_DIR   where Butterfall.app (macOS) or butterfall (Linux) goes
-#   BUTTERFALL_NO_OPEN=1     do not open the app when done
-#   BUTTERFALL_RELEASE_URL   fetch release files from here instead (mirrors, tests)
-#   BUTTERFALL_OS, BUTTERFALL_ARCH   override uname (tests)
+#   BUTTERFLY_INSTALL_DIR   where Butterfly.app (macOS) or butterfly (Linux) goes
+#   BUTTERFLY_NO_OPEN=1     do not open the app when done
+#   BUTTERFLY_RELEASE_URL   fetch release files from here instead (mirrors, tests)
+#   BUTTERFLY_OS, BUTTERFLY_ARCH   override uname (tests)
 set -eu
 
-REPO='the6amboy-tech/butterfall'
-DMG_NAME=Butterfall-macOS.dmg
-APPIMAGE_NAME=Butterfall-linux-x86_64.AppImage
-MSI_NAME=Butterfall-windows-x64.msi
+REPO='the6amboy-tech/butterfly'
+DMG_NAME=Butterfly-macOS.dmg
+APPIMAGE_NAME=Butterfly-linux-x86_64.AppImage
+MSI_NAME=Butterfly-windows-x64.msi
 SUMS_NAME=SHA256SUMS
 
 TMP=""
@@ -45,8 +45,8 @@ cleanup() {
 }
 
 release_base() {
-  if [ -n "${BUTTERFALL_RELEASE_URL:-}" ]; then
-    BASE=${BUTTERFALL_RELEASE_URL%/}
+  if [ -n "${BUTTERFLY_RELEASE_URL:-}" ]; then
+    BASE=${BUTTERFLY_RELEASE_URL%/}
     return
   fi
   case "$REPO" in
@@ -86,7 +86,7 @@ verify() {
 }
 
 download_checked() {
-  TMP=$(mktemp -d "${TMPDIR:-/tmp}/butterfall-install.XXXXXX")
+  TMP=$(mktemp -d "${TMPDIR:-/tmp}/butterfly-install.XXXXXX")
   say "Downloading $1"
   fetch "$BASE/$SUMS_NAME" "$TMP/$SUMS_NAME"
   fetch "$BASE/$1" "$TMP/$1"
@@ -96,11 +96,11 @@ download_checked() {
 install_macos() {
   ver=$(sw_vers -productVersion 2>/dev/null || echo 0)
   major=${ver%%.*}
-  [ "$major" -ge 14 ] 2>/dev/null || fail "Butterfall needs macOS 14 or newer (this Mac has $ver)."
+  [ "$major" -ge 14 ] 2>/dev/null || fail "Butterfly needs macOS 14 or newer (this Mac has $ver)."
   command -v hdiutil >/dev/null 2>&1 || fail "hdiutil not found"
 
-  if [ -n "${BUTTERFALL_INSTALL_DIR:-}" ]; then
-    DEST=$BUTTERFALL_INSTALL_DIR
+  if [ -n "${BUTTERFLY_INSTALL_DIR:-}" ]; then
+    DEST=$BUTTERFLY_INSTALL_DIR
   elif [ -w /Applications ]; then
     DEST=/Applications
   else
@@ -114,50 +114,50 @@ install_macos() {
   mkdir "$MNT"
   hdiutil attach -nobrowse -readonly -noautoopen -quiet -mountpoint "$MNT" "$TMP/$DMG_NAME" \
     || fail "could not open $DMG_NAME"
-  [ -d "$MNT/Butterfall.app" ] || fail "Butterfall.app is not in $DMG_NAME"
+  [ -d "$MNT/Butterfly.app" ] || fail "Butterfly.app is not in $DMG_NAME"
 
   mkdir -p "$DEST" || fail "cannot create $DEST"
   [ -w "$DEST" ] || fail "cannot write to $DEST"
-  STAGE="$DEST/.Butterfall.app.installing"
+  STAGE="$DEST/.Butterfly.app.installing"
   rm -rf "$STAGE"
-  ditto "$MNT/Butterfall.app" "$STAGE" || fail "could not copy Butterfall.app to $DEST"
+  ditto "$MNT/Butterfly.app" "$STAGE" || fail "could not copy Butterfly.app to $DEST"
   hdiutil detach -quiet "$MNT" >/dev/null 2>&1 || hdiutil detach -force -quiet "$MNT" >/dev/null 2>&1 || true
   MNT=""
 
-  if [ -e "$DEST/Butterfall.app" ]; then
-    rm -rf "$DEST/Butterfall.app" || fail "could not replace $DEST/Butterfall.app"
+  if [ -e "$DEST/Butterfly.app" ]; then
+    rm -rf "$DEST/Butterfly.app" || fail "could not replace $DEST/Butterfly.app"
   fi
-  mv "$STAGE" "$DEST/Butterfall.app" || fail "could not move Butterfall.app into $DEST"
+  mv "$STAGE" "$DEST/Butterfly.app" || fail "could not move Butterfly.app into $DEST"
   STAGE=""
   # Only this app, and only after its checksum matched.
-  xattr -dr com.apple.quarantine "$DEST/Butterfall.app" 2>/dev/null || true
-  say "Installed $DEST/Butterfall.app"
+  xattr -dr com.apple.quarantine "$DEST/Butterfly.app" 2>/dev/null || true
+  say "Installed $DEST/Butterfly.app"
 
-  if pgrep -x Butterfall >/dev/null 2>&1; then
-    say "Butterfall is running: quit it from the menu bar and open it again to use this version."
+  if pgrep -x Butterfly >/dev/null 2>&1; then
+    say "Butterfly is running: quit it from the menu bar and open it again to use this version."
   fi
-  if [ "${BUTTERFALL_NO_OPEN:-0}" != 1 ]; then
-    open "$DEST/Butterfall.app" || say "Open it from $DEST."
+  if [ "${BUTTERFLY_NO_OPEN:-0}" != 1 ]; then
+    open "$DEST/Butterfly.app" || say "Open it from $DEST."
   fi
 }
 
 install_linux() {
-  arch=${BUTTERFALL_ARCH:-$(uname -m)}
+  arch=${BUTTERFLY_ARCH:-$(uname -m)}
   case "$arch" in
     x86_64 | amd64) ;;
     *) fail "the Linux build is for x86_64; this machine is $arch" ;;
   esac
-  DEST=${BUTTERFALL_INSTALL_DIR:-"$HOME/.local/bin"}
+  DEST=${BUTTERFLY_INSTALL_DIR:-"$HOME/.local/bin"}
 
   download_checked "$APPIMAGE_NAME"
 
   mkdir -p "$DEST" || fail "cannot create $DEST"
   chmod 755 "$TMP/$APPIMAGE_NAME"
-  mv "$TMP/$APPIMAGE_NAME" "$DEST/butterfall" || fail "could not write $DEST/butterfall"
-  say "Installed $DEST/butterfall"
+  mv "$TMP/$APPIMAGE_NAME" "$DEST/butterfly" || fail "could not write $DEST/butterfly"
+  say "Installed $DEST/butterfly"
   case ":$PATH:" in
-    *":$DEST:"*) say "Run: butterfall" ;;
-    *) say "Run: $DEST/butterfall (or add $DEST to your PATH)" ;;
+    *":$DEST:"*) say "Run: butterfly" ;;
+    *) say "Run: $DEST/butterfly (or add $DEST to your PATH)" ;;
   esac
 }
 
@@ -166,7 +166,7 @@ main() {
   trap 'exit 130' INT TERM
   command -v curl >/dev/null 2>&1 || fail "curl not found"
   release_base
-  os=${BUTTERFALL_OS:-$(uname -s)}
+  os=${BUTTERFLY_OS:-$(uname -s)}
   case "$os" in
     Darwin | darwin) install_macos ;;
     Linux | linux) install_linux ;;
@@ -175,7 +175,7 @@ main() {
       say "  $BASE/$MSI_NAME"
       say "Check it against $BASE/$SUMS_NAME"
       ;;
-    *) fail "no Butterfall build for $os" ;;
+    *) fail "no Butterfly build for $os" ;;
   esac
 }
 

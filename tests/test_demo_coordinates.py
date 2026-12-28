@@ -4,10 +4,10 @@ import asyncio
 
 import pytest
 
-from butterfall.capture.gate import fit_size
-from butterfall.commands import Command, parse_all
-from butterfall.providers.fake import DEMO_SCRIPT, FakeProvider, create
-from butterfall.types import Frame
+from butterfly.capture.gate import fit_size
+from butterfly.commands import Command, parse_all
+from butterfly.providers.fake import DEMO_SCRIPT, FakeProvider, create
+from butterfly.types import Frame
 
 
 def reply(provider, *images):
@@ -30,7 +30,7 @@ def reply(provider, *images):
     ],
 )
 def test_demo_fits_latest_frame(monkeypatch, display, target):
-    monkeypatch.delenv("BUTTERFALL_FAKE_SCRIPT_FILE", raising=False)
+    monkeypatch.delenv("BUTTERFLY_FAKE_SCRIPT_FILE", raising=False)
     provider = create("demo", None)
     w, h = fit_size(*display, 1280)
     normal = Frame(b"", 1280, 720, 0)

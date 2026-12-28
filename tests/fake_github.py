@@ -23,13 +23,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from butterfall.update import FEED_REPO as REPO  # the one place the feed repo is named
+from butterfly.update import FEED_REPO as REPO  # the one place the feed repo is named
 
-MANIFEST = "butterfall-update.json"
+MANIFEST = "butterfly-update.json"
 NAMES = {
-    "macos-arm64": "Butterfall-macOS.dmg",
-    "windows-x64": "Butterfall-windows-x64.msi",
-    "linux-x86_64": "Butterfall-linux-x86_64.AppImage",
+    "macos-arm64": "Butterfly-macOS.dmg",
+    "windows-x64": "Butterfly-windows-x64.msi",
+    "linux-x86_64": "Butterfly-linux-x86_64.AppImage",
 }
 
 

@@ -6,14 +6,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from butterfall import platforms
-from butterfall.act import keys, windows
-from butterfall.act.events import HeldState, plan_events
-from butterfall.brain import prompt
-from butterfall.capture import backends
-from butterfall.commands import parse_line, quote
-from butterfall.decide.fake import FakeDecider
-from butterfall.safety import gate
+from butterfly import platforms
+from butterfly.act import keys, windows
+from butterfly.act.events import HeldState, plan_events
+from butterfly.brain import prompt
+from butterfly.capture import backends
+from butterfly.commands import parse_line, quote
+from butterfly.decide.fake import FakeDecider
+from butterfly.safety import gate
 
 
 @pytest.fixture(autouse=True)
@@ -331,10 +331,10 @@ def test_cli_dry_run_on_secondary_monitor(monkeypatch, tmp_path, capsys):
     from contextlib import nullcontext
 
     import mss
-    from butterfall import cli
-    from butterfall.act import backend
-    from butterfall.capture import displays
-    from butterfall.types import DisplayGeometry
+    from butterfly import cli
+    from butterfly.act import backend
+    from butterfly.capture import displays
+    from butterfly.types import DisplayGeometry
 
     display = DisplayGeometry(2, -1280, -80, 1280, 720, 1, False)
     regions = []
@@ -366,7 +366,7 @@ def test_cli_dry_run_on_secondary_monitor(monkeypatch, tmp_path, capsys):
 
 
 def test_windows_cannot_disable_live_hooks(monkeypatch, capsys):
-    from butterfall import cli
+    from butterfly import cli
 
     monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(cli, "_run_async", lambda *_: pytest.fail("unexpected live input"))

@@ -18,12 +18,12 @@ import json
 
 import pytest
 
-from butterfall.brain.loop import Brain, BrainConfig, keeps_app
-from butterfall.server.dispatch import SessionBrain
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import EDITOR_APPS, SafetyGate, return_may_send
+from butterfly.brain.loop import Brain, BrainConfig, keeps_app
+from butterfly.server.dispatch import SessionBrain
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import EDITOR_APPS, SafetyGate, return_may_send
 
 from brain_host import as_brain_host
 from test_elements import client, payload
@@ -51,9 +51,9 @@ async def replay(monkeypatch, elements, script, *, task, decider, risk=None, sta
     for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     if risk is not None:
-        monkeypatch.setenv("BUTTERFALL_FAKE_ANSWERS", json.dumps({"risk": risk, "step_done": step_done}))
+        monkeypatch.setenv("BUTTERFLY_FAKE_ANSWERS", json.dumps({"risk": risk, "step_done": step_done}))
     planner = FakeProvider(script=script)
-    monkeypatch.setattr("butterfall.server.session.get_provider", lambda *_: planner)
+    monkeypatch.setattr("butterfly.server.session.get_provider", lambda *_: planner)
     ran, asked = [], []
     as_brain_host(monkeypatch, "macos")
     async with client(decider=decider, platform="macos") as (ws, s):

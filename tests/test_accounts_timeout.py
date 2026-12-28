@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from butterfall import accounts
+from butterfly import accounts
 
 
 def _sleeper(tmp_path, timeout=0.1):

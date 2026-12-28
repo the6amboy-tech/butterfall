@@ -22,10 +22,10 @@ import asyncio
 
 import pytest
 
-from butterfall.commands import parse_line
-from butterfall.decide.base import Answer
-from butterfall.decide.fake import FakeDecider
-from butterfall.safety.gate import SafetyGate, normalized_score
+from butterfly.commands import parse_line
+from butterfly.decide.base import Answer
+from butterfly.decide.fake import FakeDecider
+from butterfly.safety.gate import SafetyGate, normalized_score
 from brain_host import as_brain_host
 
 

@@ -17,10 +17,10 @@ import asyncio
 
 import pytest
 
-from butterfall.brain.loop import ActionTiming
-from butterfall.commands import parse_line
-from butterfall.decide.local import risky
-from butterfall.elements import parse_table
+from butterfly.brain.loop import ActionTiming
+from butterfly.commands import parse_line
+from butterfly.decide.local import risky
+from butterfly.elements import parse_table
 
 from test_brain import make
 from test_elements import payload

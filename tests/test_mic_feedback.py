@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall import audio, cli
-from butterfall.config import Config
-from butterfall.decide import Answer
+from butterfly import audio, cli
+from butterfly.config import Config
+from butterfly.decide import Answer
 
 SPEECH = "private speech"
 

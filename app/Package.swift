@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// Butterfall macOS client. Builds with Command Line Tools only (no Xcode):
+// Butterfly macOS client. Builds with Command Line Tools only (no Xcode):
 //   swift build && swift test
 import Foundation
 import PackageDescription
@@ -37,22 +37,22 @@ let testSwift: [SwiftSetting] = v5 + (hasCLTTesting
 let testLink: [LinkerSetting] = hasCLTTesting ? [.unsafeFlags(["-F", cltFrameworks, "-Xlinker", "-rpath", "-Xlinker", cltFrameworks])] : []
 
 let package = Package(
-    name: "Butterfall",
+    name: "Butterfly",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "ButterfallCore", targets: ["ButterfallCore"]),
-        .library(name: "ButterfallClient", targets: ["ButterfallClient"]),
-        .executable(name: "ButterfallApp", targets: ["ButterfallApp"]),
-        .executable(name: "butterfall-client", targets: ["butterfall-client"]),
+        .library(name: "ButterflyCore", targets: ["ButterflyCore"]),
+        .library(name: "ButterflyClient", targets: ["ButterflyClient"]),
+        .executable(name: "ButterflyApp", targets: ["ButterflyApp"]),
+        .executable(name: "butterfly-client", targets: ["butterfly-client"]),
         .executable(name: "FixtureApp", targets: ["FixtureApp"]),
     ],
     targets: [
         // Pure Foundation: protocol, parser, mapping, event planning, kill switch.
-        .target(name: "ButterfallCore", swiftSettings: v5),
+        .target(name: "ButterflyCore", swiftSettings: v5),
         // macOS frameworks: capture, audio, executor, input tap, overlay, session.
         .target(
-            name: "ButterfallClient",
-            dependencies: ["ButterfallCore"],
+            name: "ButterflyClient",
+            dependencies: ["ButterflyCore"],
             swiftSettings: v5,
             linkerSettings: [
                 .linkedFramework("ScreenCaptureKit"),
@@ -67,17 +67,17 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "ButterfallApp",
-            dependencies: ["ButterfallCore", "ButterfallClient"],
+            name: "ButterflyApp",
+            dependencies: ["ButterflyCore", "ButterflyClient"],
             swiftSettings: v5,
             linkerSettings: [.linkedFramework("Carbon"), .linkedFramework("Security")]
         ),
-        .executableTarget(name: "butterfall-client", dependencies: ["ButterfallCore", "ButterfallClient"], swiftSettings: v5),
+        .executableTarget(name: "butterfly-client", dependencies: ["ButterflyCore", "ButterflyClient"], swiftSettings: v5),
         .executableTarget(name: "FixtureApp", swiftSettings: v5),
-        .testTarget(name: "ButterfallAppTests", dependencies: ["ButterfallApp"], swiftSettings: testSwift, linkerSettings: testLink),
-        .testTarget(name: "ButterfallCoreTests", dependencies: ["ButterfallCore"], swiftSettings: testSwift, linkerSettings: testLink),
+        .testTarget(name: "ButterflyAppTests", dependencies: ["ButterflyApp"], swiftSettings: testSwift, linkerSettings: testLink),
+        .testTarget(name: "ButterflyCoreTests", dependencies: ["ButterflyCore"], swiftSettings: testSwift, linkerSettings: testLink),
         .testTarget(
-            name: "ButterfallClientTests", dependencies: ["ButterfallCore", "ButterfallClient"],
+            name: "ButterflyClientTests", dependencies: ["ButterflyCore", "ButterflyClient"],
             swiftSettings: testSwift, linkerSettings: testLink),
     ]
 )

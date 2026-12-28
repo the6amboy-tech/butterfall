@@ -8,10 +8,10 @@ import asyncio
 
 import pytest
 
-from butterfall.brain import BrainConfig
-from butterfall.brain.loop import Brain
-from butterfall.brain.prompt import build_context, system_prompt
-from butterfall.commands import (
+from butterfly.brain import BrainConfig
+from butterfly.brain.loop import Brain
+from butterfly.brain.prompt import build_context, system_prompt
+from butterfly.commands import (
     GUIDE_VERBS,
     MUTATING,
     NORM1000,
@@ -21,15 +21,15 @@ from butterfall.commands import (
     parse_all,
     parse_line,
 )
-from butterfall.clock import SessionClock
-from butterfall.act.executor import ExecResult
-from butterfall.act.events import HeldState
-from butterfall.capture.ring import FrameRing
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import SafetyGate
-from butterfall.safety.killswitch import KillSwitch
-from butterfall.server.dispatch import WireSink
-from butterfall.types import Frame
+from butterfly.clock import SessionClock
+from butterfly.act.executor import ExecResult
+from butterfly.act.events import HeldState
+from butterfly.capture.ring import FrameRing
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import SafetyGate
+from butterfly.safety.killswitch import KillSwitch
+from butterfly.server.dispatch import WireSink
+from butterfly.types import Frame
 
 from test_elements import FIELD, RESULT, SEARCH, SEND, W, H, client, payload, table
 from test_server import frame, send, until
@@ -284,7 +284,7 @@ def test_where_do_i_search_points_at_the_search_field(monkeypatch):
             'say "Then press the Search button."\npoint #2\n',
         ]
     )
-    monkeypatch.setattr("butterfall.server.session.get_provider", lambda *_: planner)
+    monkeypatch.setattr("butterfly.server.session.get_provider", lambda *_: planner)
 
     async def run():
         async with client(mode="guide", decider="fake") as (ws, s):
@@ -381,8 +381,8 @@ def test_guide_needs_the_client_to_offer_it():
 
 
 def test_scripted_planner_may_guide():
-    from butterfall.server.session import Session
-    from butterfall.config import Config
+    from butterfly.server.session import Session
+    from butterfly.config import Config
 
     s = Session(Config(provider="fake", decider="local"), ws=None)
     assert s.scripted_ok("guide") and s.scripted_ok("dry-run") and not s.scripted_ok("drive")

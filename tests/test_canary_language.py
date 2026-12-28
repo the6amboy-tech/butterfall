@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from butterfall.audio import local_speech
-from butterfall.audio.stt import make_stt
-from butterfall.config import Config
+from butterfly.audio import local_speech
+from butterfly.audio.stt import make_stt
+from butterfly.config import Config
 
 CANARY = "canary:180m-flash"
 PCM = bytes(6400)
@@ -27,7 +27,7 @@ def runtime(monkeypatch):
     monkeypatch.setitem(sys.modules, "onnxruntime", MagicMock())
     monkeypatch.setattr(local_speech, "_model", None)
     monkeypatch.setattr(local_speech, "problem", lambda _: None)
-    monkeypatch.setenv("BUTTERFALL_SPEECH_LANGUAGE", "en")
+    monkeypatch.setenv("BUTTERFLY_SPEECH_LANGUAGE", "en")
     return asr
 
 

@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall import cli
-from butterfall.config import Config
-from butterfall.providers import gemini
-from butterfall.providers.base import ProviderError
+from butterfly import cli
+from butterfly.config import Config
+from butterfly.providers import gemini
+from butterfly.providers.base import ProviderError
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def doctor(monkeypatch, capsys):
     for check in ("pointer_check", "voice_check", "chatgpt_plan_check"):
         monkeypatch.setattr(cli, check, lambda cfg: ("ok", None))
 
-    from butterfall.capture import displays
+    from butterfly.capture import displays
 
     monkeypatch.setattr(displays, "list_displays", lambda: [])
     monkeypatch.setattr(displays, "cursor_position", lambda: (0, 0))

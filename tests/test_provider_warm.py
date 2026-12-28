@@ -17,10 +17,10 @@ from websockets.asyncio.server import unix_serve
 import pytest
 from test_chatgpt_provider import STUB, _ignore_real_codex_install, jpeg_frame, send  # noqa: F401  (autouse fixture)
 
-from butterfall.config import Config
-from butterfall.providers import chatgpt
-from butterfall.server import Hub
-from butterfall.server import session as session_mod
+from butterfly.config import Config
+from butterfly.providers import chatgpt
+from butterfly.server import Hub
+from butterfly.server import session as session_mod
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="no Codex is trusted on Windows yet")
 

@@ -7,14 +7,14 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from butterfall import cli, providers
-from butterfall.act import backend
-from butterfall.act.quartz import DryRunBackend
-from butterfall.capture import backends, displays
-from butterfall.config import Config
-from butterfall.providers.fake import FakeProvider
-from butterfall.telemetry import read_run
-from butterfall.types import DisplayGeometry
+from butterfly import cli, providers
+from butterfly.act import backend
+from butterfly.act.quartz import DryRunBackend
+from butterfly.capture import backends, displays
+from butterfly.config import Config
+from butterfly.providers.fake import FakeProvider
+from butterfly.telemetry import read_run
+from butterfly.types import DisplayGeometry
 
 
 @pytest.mark.parametrize("when", ["startup", "between turns", "during turn"])

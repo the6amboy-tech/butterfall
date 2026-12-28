@@ -22,10 +22,10 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     script = root / SCRIPT
     script.parent.mkdir(parents=True)
     shutil.copyfile(REPO / SCRIPT, script)
-    shutil.copyfile((REPO / SCRIPT).with_name("Butterfall.ico"), script.with_name("Butterfall.ico"))
+    shutil.copyfile((REPO / SCRIPT).with_name("Butterfly.ico"), script.with_name("Butterfly.ico"))
     (root / CHECK_MSI).parent.mkdir(parents=True)
     shutil.copyfile(REPO / CHECK_MSI, root / CHECK_MSI)
-    exe = root / "clients/target/release/butterfall-windows.exe"
+    exe = root / "clients/target/release/butterfly-windows.exe"
     exe.parent.mkdir(parents=True)
     client = pe(["KERNEL32.dll"])  # a client the import check passes
     exe.write_bytes(client)
@@ -38,8 +38,8 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     $ErrorActionPreference = 'Stop'
     function cargo {
         $global:LASTEXITCODE = 0
-        $exe = Join-Path $env:CHECKOUT 'clients\target\release\butterfall-windows.exe'
-        @{ reason = 'compiler-artifact'; target = @{ name = 'butterfall-windows' }; executable = $exe } |
+        $exe = Join-Path $env:CHECKOUT 'clients\target\release\butterfly-windows.exe'
+        @{ reason = 'compiler-artifact'; target = @{ name = 'butterfly-windows' }; executable = $exe } |
             ConvertTo-Json -Compress
     }
     function Invoke-WebRequest { throw 'stopped before download' }
@@ -59,6 +59,6 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
         check=True,
         timeout=30,
     )
-    assert (stage / "Butterfall.ico").read_bytes() == script.with_name("Butterfall.ico").read_bytes()
+    assert (stage / "Butterfly.ico").read_bytes() == script.with_name("Butterfly.ico").read_bytes()
     assert not stale.exists()
     assert (stage / "bin" / exe.name).read_bytes() == client

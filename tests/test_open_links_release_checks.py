@@ -10,10 +10,10 @@ import asyncio
 
 import pytest
 
-from butterfall import instant
-from butterfall.commands import Command, Rejected, parse_line, quote
-from butterfall.safety.gate import SafetyGate
-from butterfall.types import Frame
+from butterfly import instant
+from butterfly.commands import Command, Rejected, parse_line, quote
+from butterfly.safety.gate import SafetyGate
+from butterfly.types import Frame
 from brain_host import as_brain_host
 
 

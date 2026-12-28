@@ -12,10 +12,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from butterfall import audio
-from butterfall.audio.stt import make_stt, missing_key
-from butterfall.cli import _voice_start
-from butterfall.config import Config
+from butterfly import audio
+from butterfly.audio.stt import make_stt, missing_key
+from butterfly.cli import _voice_start
+from butterfly.config import Config
 
 KEY_ENVS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "DEEPSEEK_API_KEY")
 

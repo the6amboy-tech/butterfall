@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from butterfall import audio, cli
-from butterfall.brain import RunResult
-from butterfall.config import Config
-from butterfall.decide import Answer
+from butterfly import audio, cli
+from butterfly.brain import RunResult
+from butterfly.config import Config
+from butterfly.decide import Answer
 
 from test_voice_local import _fake_capture
 
@@ -27,11 +27,11 @@ def run_file(tmp_path, monkeypatch, *decisions):
     chunks = audio.wav_chunks
     monkeypatch.setattr(audio, "wav_chunks", lambda path, realtime: chunks(path, realtime=False))
     decide = AsyncMock(side_effect=decisions)
-    monkeypatch.setattr("butterfall.decide.get_decider", lambda *args: SimpleNamespace(decide=decide))
-    monkeypatch.setattr("butterfall.tasks.TaskStore", Mock())
-    monkeypatch.setattr("butterfall.telemetry.Telemetry", Mock())
+    monkeypatch.setattr("butterfly.decide.get_decider", lambda *args: SimpleNamespace(decide=decide))
+    monkeypatch.setattr("butterfly.tasks.TaskStore", Mock())
+    monkeypatch.setattr("butterfly.telemetry.Telemetry", Mock())
     run = AsyncMock(return_value=RunResult(status="done"))
-    monkeypatch.setattr("butterfall.brain.Brain.run", run)
+    monkeypatch.setattr("butterfly.brain.Brain.run", run)
     cfg = Config(
         provider="fake:demo",
         decider="fake",

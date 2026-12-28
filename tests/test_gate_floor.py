@@ -21,11 +21,11 @@ decider returning the same low scores. No real model is called.
 import asyncio
 import json
 
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.elements import parse_table
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import SafetyGate
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.elements import parse_table
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import SafetyGate
 
 from test_brain import make
 from brain_host import as_brain_host
@@ -70,9 +70,9 @@ async def replay(monkeypatch, elements, script, task, risk, platform="macos"):
     """Run `task` with the fake planner writing `script`; every risk question
     scores `risk`. Returns (lines the client ran, confirm requests), refusing
     every confirmation."""
-    monkeypatch.setenv("BUTTERFALL_FAKE_ANSWERS", f'{{"risk": {score(risk)}, "step_done": 1.0}}')
+    monkeypatch.setenv("BUTTERFLY_FAKE_ANSWERS", f'{{"risk": {score(risk)}, "step_done": 1.0}}')
     planner = FakeProvider(script=[script])
-    monkeypatch.setattr("butterfall.server.session.get_provider", lambda *_: planner)
+    monkeypatch.setattr("butterfly.server.session.get_provider", lambda *_: planner)
     ran, asked = [], []
     as_brain_host(monkeypatch, platform)
     async with client(decider="fake", platform=platform) as (ws, s):

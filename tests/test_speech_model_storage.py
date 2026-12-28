@@ -5,15 +5,15 @@ import sys
 
 import pytest
 
-from butterfall.audio import local_speech
-from butterfall.cli import main
+from butterfly.audio import local_speech
+from butterfly.cli import main
 
 SPEC = "whisper:small"
 
 
 @pytest.fixture
 def folder(monkeypatch, tmp_path):
-    monkeypatch.setenv("BUTTERFALL_MODELS_DIR", str(tmp_path / "models"))
+    monkeypatch.setenv("BUTTERFLY_MODELS_DIR", str(tmp_path / "models"))
     monkeypatch.setattr(local_speech, "python_supported", lambda: True)
     monkeypatch.setattr(local_speech, "runtime_available", lambda: True)
     monkeypatch.setattr(signal, "signal", lambda *_: None)

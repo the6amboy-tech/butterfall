@@ -19,20 +19,20 @@ import time
 
 import pytest
 
-from butterfall.act.executor import Executor, ExecResult
-from butterfall.act.quartz import DryRunBackend
-from butterfall.brain import Brain, BrainConfig
-from butterfall.brain.loop import ANSWER_GRACE_S, RETURN_KEYCODES, ActionTiming
-from butterfall.capture.ring import FrameRing
-from butterfall.clock import SessionClock
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.elements import parse_table
+from butterfly.act.executor import Executor, ExecResult
+from butterfly.act.quartz import DryRunBackend
+from butterfly.brain import Brain, BrainConfig
+from butterfly.brain.loop import ANSWER_GRACE_S, RETURN_KEYCODES, ActionTiming
+from butterfly.capture.ring import FrameRing
+from butterfly.clock import SessionClock
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.elements import parse_table
 from coarse_clock import as_windows_clock
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety.gate import AX_FOCUS_FAILED, SafetyGate
-from butterfall.safety.killswitch import KillSwitch
-from butterfall.types import Frame
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety.gate import AX_FOCUS_FAILED, SafetyGate
+from butterfly.safety.killswitch import KillSwitch
+from butterfly.types import Frame
 
 from brain_host import as_brain_host
 from test_brain import DISPLAY
@@ -497,7 +497,7 @@ class LabelSession:
 
 @pytest.mark.parametrize("how", [None, "stop", "interrupt"])
 def test_a_stop_while_the_label_goes_out_posts_nothing(how):
-    from butterfall.server.dispatch import WireSink
+    from butterfly.server.dispatch import WireSink
 
     holder = {}
     brain, gate, _, ks = build()
@@ -517,8 +517,8 @@ def test_a_stop_while_the_label_goes_out_posts_nothing(how):
 
 
 def test_the_session_brain_gives_its_sink_the_stop_check():
-    from butterfall.config import Config
-    from butterfall.server.session import Session
+    from butterfly.config import Config
+    from butterfly.server.session import Session
 
     b = Session(Config(provider="fake", decider="fake")).brain()
     assert b.executor.stopping == b._stopping

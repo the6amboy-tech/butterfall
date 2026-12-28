@@ -2,8 +2,8 @@
 answer for another task (public #1159).
 
 #1164: a run that ends on a question to the user ("asked", #94) leaves the
-task "done", like a finished one, so an MCP client could not tell "Butterfall
-needs your answer" from "Butterfall finished". The MCP read paths now add an
+task "done", like a finished one, so an MCP client could not tell "Butterfly
+needs your answer" from "Butterfly finished". The MCP read paths now add an
 `outcome`; state, notes and ids are unchanged, and the app's task.updated
 schema stays as it is.
 
@@ -22,11 +22,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall.brain import RunResult
-from butterfall.config import Config
-from butterfall.server import Hub
-from butterfall.server.session import Session
-from butterfall.tasks import TaskStore
+from butterfly.brain import RunResult
+from butterfly.config import Config
+from butterfly.server import Hub
+from butterfly.server.session import Session
+from butterfly.tasks import TaskStore
 
 
 def finish(session, task, status, summary):
@@ -145,7 +145,7 @@ def test_activating_a_second_task_queues_the_first_in_one_step():
 
 
 def test_a_zero_random_block_still_starts_ids_at_one(monkeypatch):
-    import butterfall.server as server
+    import butterfly.server as server
 
     monkeypatch.setattr(server, "_PROCESS_TASK_BASE", 0)
     monkeypatch.setattr(server, "_HUB_TASK_BLOCKS", iter([0]))

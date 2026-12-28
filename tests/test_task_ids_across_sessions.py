@@ -1,8 +1,8 @@
 """MCP status polling across an app reconnect (public #1039) and a brain
 process restart (public #1159).
 
-`butterfall_run_task` returns a task id and the caller polls
-`butterfall_task_status` with it. Task ids used to start again at 1 in every app
+`butterfly_run_task` returns a task id and the caller polls
+`butterfly_task_status` with it. Task ids used to start again at 1 in every app
 session, so after the app reconnected, an old id could answer for a newer task
 of the new session, even one with the same title. Ids are now unique for the
 life of the brain (one counter in the Hub shared by every session), and an id
@@ -25,9 +25,9 @@ from contextlib import asynccontextmanager
 from test_server import send, until
 from ws_test_server import APP_OWNER_TOKEN, owner_fields, socket_dir, ws_connection
 
-from butterfall.config import Config
-from butterfall.server import Hub
-from butterfall.tasks import TaskStore
+from butterfly.config import Config
+from butterfly.server import Hub
+from butterfly.tasks import TaskStore
 
 
 class _Writer:
@@ -60,7 +60,7 @@ async def app_session(hub, tmp, name):
     before = set(hub.sessions)
     async with ws_connection(hub.websocket, f"{tmp}/{name}") as ws:
         await send(ws, "session.create", mode="dry-run", modes=["dry-run"], **owner_fields())
-        await until(ws, "session.created", brain="butterfall/0.2")
+        await until(ws, "session.created", brain="butterfly/0.2")
         (s,) = set(hub.sessions) - before
         yield ws, s
     for _ in range(100):  # the brain drops the session when the socket closes

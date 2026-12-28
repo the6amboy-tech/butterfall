@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs"
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-RELEASE = f"https://github.com/the6amboy-tech/butterfall/releases/tag/v{VERSION}"
+RELEASE = f"https://github.com/the6amboy-tech/butterfly/releases/tag/v{VERSION}"
 
 
 def test_site_names_platforms_and_preview_limits():
@@ -20,9 +20,9 @@ def test_home_page_and_downloads_match_project_version():
     assert RELEASE in text
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for asset in (
-        "Butterfall-macOS.dmg",
-        "Butterfall-windows-x64.msi",
-        "Butterfall-linux-x86_64.AppImage",
+        "Butterfly-macOS.dmg",
+        "Butterfly-windows-x64.msi",
+        "Butterfly-linux-x86_64.AppImage",
         "SHA256SUMS",
     ):
         assert f"/releases/download/v{VERSION}/{asset}" in readme

@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from butterfall import accounts
-from butterfall.cli import agent_accounts_check
+from butterfly import accounts
+from butterfly.cli import agent_accounts_check
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="shell-script fakes and POSIX ownership checks")
 

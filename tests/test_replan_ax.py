@@ -4,9 +4,9 @@ frame and asks a model about a stale plan only when the table changed."""
 
 import asyncio
 
-from butterfall.decide.fake import FakeDecider
-from butterfall.elements import ElementStore
-from butterfall.types import Frame
+from butterfly.decide.fake import FakeDecider
+from butterfly.elements import ElementStore
+from butterfly.types import Frame
 from test_brain import DISPLAY, make
 
 W, H = 1280, 831

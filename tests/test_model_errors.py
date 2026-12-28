@@ -8,13 +8,13 @@ import json
 import httpx
 import pytest
 
-from butterfall.brain import RunResult
-from butterfall.config import Config
-from butterfall.providers import _http, get_provider
-from butterfall.providers.base import Message, ProviderError
-from butterfall.redact import error_text
-from butterfall.server.session import failure_message
-from butterfall.types import Frame
+from butterfly.brain import RunResult
+from butterfly.config import Config
+from butterfly.providers import _http, get_provider
+from butterfly.providers.base import Message, ProviderError
+from butterfly.redact import error_text
+from butterfly.server.session import failure_message
+from butterfly.types import Frame
 
 import test_brain
 

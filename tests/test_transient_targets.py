@@ -4,12 +4,12 @@ control with the same name behind it."""
 
 import asyncio
 
-from butterfall.brain.prompt import system_prompt
-from butterfall.commands import parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.elements import parse_table
-from butterfall.live.resolve import match_ax
-from butterfall.safety.gate import SafetyGate
+from butterfly.brain.prompt import system_prompt
+from butterfly.commands import parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.elements import parse_table
+from butterfly.live.resolve import match_ax
+from butterfly.safety.gate import SafetyGate
 
 from brain_host import as_brain_host
 

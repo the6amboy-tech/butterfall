@@ -14,13 +14,13 @@ import re
 
 import pytest
 
-from butterfall.commands import parse_line
-from butterfall.decide import base as q
-from butterfall.decide.fake import FakeDecider
-from butterfall.decide import local
-from butterfall.decide.local import LocalDecider, risky
-from butterfall.elements import parse_table
-from butterfall.safety.gate import SafetyGate
+from butterfly.commands import parse_line
+from butterfly.decide import base as q
+from butterfly.decide.fake import FakeDecider
+from butterfly.decide import local
+from butterfly.decide.local import LocalDecider, risky
+from butterfly.elements import parse_table
+from butterfly.safety.gate import SafetyGate
 
 from test_elements import payload
 from brain_host import as_brain_host
@@ -147,7 +147,7 @@ def test_word_forms_trigger_the_name_floor(name):
 
 
 # Longer words that only start like a risk word, and labels that name a
-# folder or a state rather than an action. A false match here makes Butterfall
+# folder or a state rather than an action. A false match here makes Butterfly
 # ask for ordinary clicks.
 @pytest.mark.parametrize(
     "text",

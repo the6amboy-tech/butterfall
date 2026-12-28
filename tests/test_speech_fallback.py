@@ -3,7 +3,7 @@
 The brain's order: the configured speech-to-text, then a speech model
 downloaded on this computer. When neither can transcribe, the error carries
 `speech_fallback`, and the Mac app transcribes its own copy with Apple's
-on-device speech (app/Sources/ButterfallClient/OnDeviceSpeech.swift). Nothing is
+on-device speech (app/Sources/ButterflyClient/OnDeviceSpeech.swift). Nothing is
 sent anywhere on the fallback path, and a failure after the speech was
 recognized never asks for it.
 """
@@ -13,12 +13,12 @@ import asyncio
 import pytest
 from test_ptt_overlay_fits import VOICED, _listen, _Raises, _Says
 
-from butterfall.audio import local_speech
-from butterfall.audio.local_speech import LocalSpeechError
-from butterfall.audio.stt import AudioTooLong, MissingSTTKey, SpeechOff
-from butterfall.config import Config
-from butterfall.server import session as session_mod
-from butterfall.server.session import Session
+from butterfly.audio import local_speech
+from butterfly.audio.local_speech import LocalSpeechError
+from butterfly.audio.stt import AudioTooLong, MissingSTTKey, SpeechOff
+from butterfly.config import Config
+from butterfly.server import session as session_mod
+from butterfly.server.session import Session
 
 
 def _route(monkeypatch, configured, local=None, downloaded="parakeet:v3"):

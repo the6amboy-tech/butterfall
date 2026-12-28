@@ -4,7 +4,7 @@ import array
 
 import pytest
 
-from butterfall.audio.sources import resample
+from butterfly.audio.sources import resample
 
 
 @pytest.mark.parametrize(

@@ -8,8 +8,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from butterfall import cli
-from butterfall.cli import _perm_checks_windows
+from butterfly import cli
+from butterfly.cli import _perm_checks_windows
 
 
 def microphone():
@@ -37,7 +37,7 @@ def test_missing_voice_extra_has_install_instructions(monkeypatch):
     monkeypatch.setitem(sys.modules, "sounddevice", None)
     _, status, hint = microphone()
     assert status == "not checked"
-    assert "butterfall[voice]" in hint
+    assert "butterfly[voice]" in hint
 
 
 class _BrokenImport:

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build dist/Butterfall.dmg: Butterfall.app with its brain inside, for a Mac with
+# Build dist/Butterfly.dmg: Butterfly.app with its brain inside, for a Mac with
 # no Command Line Tools, no Python and no clone (macOS 14+, Apple silicon).
 #
 #   scripts/build_dmg.sh             build, sign, and notarize when credentials are set
@@ -10,19 +10,19 @@
 # and the pinned wheels. Signing and notarization are driven by environment
 # variables (names only below, values never printed):
 #
-#   BUTTERFALL_SIGN_ID          "Developer ID Application: Name (TEAMID)", in the login keychain
-#   BUTTERFALL_NOTARY_PROFILE   notarytool keychain profile (xcrun notarytool store-credentials NAME)
-#     or BUTTERFALL_NOTARY_KEY + BUTTERFALL_NOTARY_KEY_ID + BUTTERFALL_NOTARY_ISSUER (App Store Connect API key)
+#   BUTTERFLY_SIGN_ID          "Developer ID Application: Name (TEAMID)", in the login keychain
+#   BUTTERFLY_NOTARY_PROFILE   notarytool keychain profile (xcrun notarytool store-credentials NAME)
+#     or BUTTERFLY_NOTARY_KEY + BUTTERFLY_NOTARY_KEY_ID + BUTTERFLY_NOTARY_ISSUER (App Store Connect API key)
 #
-# Without BUTTERFALL_SIGN_ID the app and DMG are ad-hoc signed and notarization is
-# skipped (said clearly at the end). With BUTTERFALL_SIGN_ID and only part of the
-# notary key set, the build stops. Output: dist/Butterfall.dmg, dist/SHA256SUMS.
-# Intermediate files: build/dmg/ (BUTTERFALL_DMG_WORK to move it).
+# Without BUTTERFLY_SIGN_ID the app and DMG are ad-hoc signed and notarization is
+# skipped (said clearly at the end). With BUTTERFLY_SIGN_ID and only part of the
+# notary key set, the build stops. Output: dist/Butterfly.dmg, dist/SHA256SUMS.
+# Intermediate files: build/dmg/ (BUTTERFLY_DMG_WORK to move it).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="${BUTTERFALL_DMG_WORK:-$ROOT/build/dmg}"
-DIST="${BUTTERFALL_DMG_DIST:-$ROOT/dist}"
-DMG="$DIST/Butterfall.dmg"
+WORK="${BUTTERFLY_DMG_WORK:-$ROOT/build/dmg}"
+DIST="${BUTTERFLY_DMG_DIST:-$ROOT/dist}"
+DMG="$DIST/Butterfly.dmg"
 CHECK=0
 for arg in "$@"; do
   case "$arg" in
@@ -60,18 +60,18 @@ step "Release plan: $MODE ($WHY)"
 [ "$MODE" != error ] || fail "$WHY"
 
 # ---------------------------------------------------------------- app
-step "Butterfall.app (release build)"
-# Never a local identity in a DMG for other Macs: ad hoc, or BUTTERFALL_SIGN_ID.
-BUTTERFALL_CONFIG=release BUTTERFALL_SIGNING=adhoc BUTTERFALL_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"
+step "Butterfly.app (release build)"
+# Never a local identity in a DMG for other Macs: ad hoc, or BUTTERFLY_SIGN_ID.
+BUTTERFLY_CONFIG=release BUTTERFLY_SIGNING=adhoc BUTTERFLY_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"
 mkdir -p "$WORK" "$DIST"
 STAGE="$WORK/stage"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
-ditto "$ROOT/app/build/Butterfall.app" "$STAGE/Butterfall.app"
-APP="$STAGE/Butterfall.app"
+ditto "$ROOT/app/build/Butterfly.app" "$STAGE/Butterfly.app"
+APP="$STAGE/Butterfly.app"
 # Debug symbols carry this machine's build paths (object files, home folder):
 # strip them before signing. check_dmg.sh greps the result for the build root.
-strip -S "$APP/Contents/MacOS/Butterfall"
+strip -S "$APP/Contents/MacOS/Butterfly"
 
 # ---------------------------------------------------------------- brain
 step "Bundled brain (pinned runtime and dependencies)"
@@ -96,7 +96,7 @@ notarize() (  # file
 
 if [ "$MODE" = notarize ]; then
   step "Notarize and staple the app"
-  ZIP="$WORK/Butterfall-notarize.zip"
+  ZIP="$WORK/Butterfly-notarize.zip"
   rm -f "$ZIP"
   ditto -c -k --keepParent "$APP" "$ZIP"
   notarize "$ZIP"
@@ -105,13 +105,13 @@ if [ "$MODE" = notarize ]; then
 fi
 
 # ---------------------------------------------------------------- dmg
-step "Butterfall.dmg"
+step "Butterfly.dmg"
 ROOTDIR="$WORK/dmgroot"
 rm -rf "$ROOTDIR" "$DMG"
 mkdir -p "$ROOTDIR"
-ditto "$APP" "$ROOTDIR/Butterfall.app"
+ditto "$APP" "$ROOTDIR/Butterfly.app"
 ln -s /Applications "$ROOTDIR/Applications"
-hdiutil create -quiet -volname Butterfall -srcfolder "$ROOTDIR" -fs APFS -format ULMO -ov "$DMG"
+hdiutil create -quiet -volname Butterfly -srcfolder "$ROOTDIR" -fs APFS -format ULMO -ov "$DMG"
 rm -rf "$ROOTDIR"
 if [ -n "$IDENTITY" ]; then
   codesign --force --timestamp --sign "$IDENTITY" "$DMG"
@@ -124,7 +124,7 @@ if [ "$MODE" = notarize ]; then
   spctl --assess --type open --context context:primary-signature --verbose "$DMG"
 fi
 hdiutil verify -quiet "$DMG"
-( cd "$DIST" && shasum -a 256 Butterfall.dmg > SHA256SUMS )
+( cd "$DIST" && shasum -a 256 Butterfly.dmg > SHA256SUMS )
 
 # ---------------------------------------------------------------- done
 END=$(date +%s)

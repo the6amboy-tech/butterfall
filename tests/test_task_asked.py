@@ -4,9 +4,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from butterfall.brain import RunResult
-from butterfall.config import Config
-from butterfall.server.session import Session
+from butterfly.brain import RunResult
+from butterfly.config import Config
+from butterfly.server.session import Session
 
 
 def test_asked_is_noted_not_an_error():

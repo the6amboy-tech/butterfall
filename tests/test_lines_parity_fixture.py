@@ -21,10 +21,10 @@ from pathlib import Path
 
 from brain_host import as_brain_host
 
-from butterfall import commands as c
-from butterfall import draw
-from butterfall.act import keys
-from butterfall.elements import ElementTable
+from butterfly import commands as c
+from butterfly import draw
+from butterfly.act import keys
+from butterfly.elements import ElementTable
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "clients/brain/lines/tests/fixtures/lines_cases.json"
@@ -187,7 +187,7 @@ def _jsonable(v):
 
 
 def test_element_tables_and_stores_are_the_same():
-    from butterfall.elements import ElementStore, parse_table
+    from butterfly.elements import ElementStore, parse_table
 
     act = fixture()["act"]
     assert len(act["ax"]) >= 30
@@ -220,8 +220,8 @@ def test_element_tables_and_stores_are_the_same():
 
 
 def test_event_plans_and_mappings_are_the_same(monkeypatch):
-    from butterfall.act import events
-    from butterfall.act.mapping import Mapping
+    from butterfly.act import events
+    from butterfly.act.mapping import Mapping
 
     # The fixture holds a Mac brain's plans, as the Rust parser makes them. On
     # Windows the events are the same, but describe() names the virtual-key
@@ -275,8 +275,8 @@ def test_draw_budgets_are_the_same():
 
 
 def test_text_cleaning_roles_and_key_codes_are_the_same():
-    from butterfall.commands import element_role
-    from butterfall.elements import _clean_text
+    from butterfly.commands import element_role
+    from butterfly.elements import _clean_text
 
     f = fixture()
     act = f["act"]

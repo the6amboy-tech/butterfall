@@ -6,8 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from butterfall.capture.ring import FrameRing
-from butterfall.types import Frame
+from butterfly.capture.ring import FrameRing
+from butterfly.types import Frame
 
 
 def test_default_wait_wakes_on_push_without_a_poll_timer(monkeypatch):

@@ -9,9 +9,9 @@ import json
 import pytest
 
 from brain_host import as_brain_host
-from butterfall.providers.fake import FakeProvider
-from butterfall.safety import acting
-from butterfall.server.dispatch import SessionBrain
+from butterfly.providers.fake import FakeProvider
+from butterfly.safety import acting
+from butterfly.server.dispatch import SessionBrain
 from test_frames_held import HELD, state
 from test_server import ack, client, frame, send, until
 

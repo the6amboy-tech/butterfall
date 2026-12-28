@@ -1,26 +1,26 @@
 #!/bin/sh
-# Built-in updates end to end, all on this Mac (design: src/butterfall/update.py):
+# Built-in updates end to end, all on this Mac (design: src/butterfly/update.py):
 #   two ad-hoc signed stub apps (0.2.0 and 0.3.0) in .scratch/e2e-update,
 #   0.3.0 in a DMG published on a fake GitHub on 127.0.0.1 with a signed
-#   manifest (a throwaway key made for this run), then `butterfall-client update` (the
+#   manifest (a throwaway key made for this run), then `butterfly-client update` (the
 #   app's own updater code) refuses every tampered release, upgrades the
 #   0.2.0 stub after two confirmations, and rolls it back after its brain
 #   fails twice.
-# Never touches /Applications, the real app's settings, ~/.butterfall or brain.json.
+# Never touches /Applications, the real app's settings, ~/.butterfly or brain.json.
 #   app/scripts/e2e_update.sh            (needs .venv: make venv)
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${PYTHON:-$ROOT/.venv/bin/python}"
-BUTTERFALL_CLIENT="$ROOT/app/.build/debug/butterfall-client"
+BUTTERFLY_CLIENT="$ROOT/app/.build/debug/butterfly-client"
 FAKE="$ROOT/tests/fake_github.py"
 W="$ROOT/.scratch/e2e-update"
 APPS="$W/Applications"
-APP="$APPS/Butterfall.app"
+APP="$APPS/Butterfly.app"
 PROFILE="$W/profile"
-ID="ai.butterfall.app.e2e-stub"
+ID="ai.butterfly.app.e2e-stub"
 
 [ -x "$PY" ] || { echo "missing $PY: run make venv" >&2; exit 2; }
-if [ ! -x "$BUTTERFALL_CLIENT" ]; then swift build --package-path "$ROOT/app" --product butterfall-client >/dev/null; fi
+if [ ! -x "$BUTTERFLY_CLIENT" ]; then swift build --package-path "$ROOT/app" --product butterfly-client >/dev/null; fi
 
 rm -rf "$W"
 mkdir -p "$APPS" "$PROFILE" "$W/v3" "$W/feed"
@@ -43,36 +43,36 @@ version() { /usr/bin/plutil -extract CFBundleShortVersionString raw "$1/Contents
 
 make_app() {  # make_app DIR VERSION
   mkdir -p "$1/Contents/MacOS" "$1/Contents/Resources"
-  printf '#!/bin/sh\necho "stub %s"\n' "$2" > "$1/Contents/MacOS/Butterfall"
-  chmod 755 "$1/Contents/MacOS/Butterfall"
+  printf '#!/bin/sh\necho "stub %s"\n' "$2" > "$1/Contents/MacOS/Butterfly"
+  chmod 755 "$1/Contents/MacOS/Butterfly"
   /usr/bin/plutil -create xml1 "$1/Contents/Info.plist"
   /usr/bin/plutil -insert CFBundleIdentifier -string "$ID" "$1/Contents/Info.plist"
   /usr/bin/plutil -insert CFBundleShortVersionString -string "$2" "$1/Contents/Info.plist"
-  /usr/bin/plutil -insert CFBundleExecutable -string Butterfall "$1/Contents/Info.plist"
+  /usr/bin/plutil -insert CFBundleExecutable -string Butterfly "$1/Contents/Info.plist"
   /usr/bin/plutil -insert CFBundlePackageType -string APPL "$1/Contents/Info.plist"
   /usr/bin/codesign --force --sign - "$1" 2>/dev/null
 }
 
 # ------------------------------------------------------------------ fixtures
 make_app "$APP" 0.2.0
-make_app "$W/v3/Butterfall.app" 0.3.0
-/usr/bin/hdiutil create -quiet -volname Butterfall -srcfolder "$W/v3" -format UDZO -ov "$W/Butterfall-macOS.dmg"
+make_app "$W/v3/Butterfly.app" 0.3.0
+/usr/bin/hdiutil create -quiet -volname Butterfly -srcfolder "$W/v3" -format UDZO -ov "$W/Butterfly-macOS.dmg"
 "$PY" -I "$FAKE" keygen --private "$W/key.b64" --public "$W/keys.json"
-"$PY" -I "$FAKE" release --dir "$W/feed" --version 0.3.0 --asset "macos-arm64=$W/Butterfall-macOS.dmg" --key "$W/key.b64" >/dev/null
+"$PY" -I "$FAKE" release --dir "$W/feed" --version 0.3.0 --asset "macos-arm64=$W/Butterfly-macOS.dmg" --key "$W/key.b64" >/dev/null
 REL="$W/feed/v0.3.0"
 "$PY" -I "$FAKE" serve --dir "$W/feed" --port-file "$W/port" >"$W/server.log" 2>&1 &
 SERVER=$!
 i=0
 while [ ! -s "$W/port" ]; do i=$((i + 1)); [ $i -lt 100 ] || die "fake GitHub did not start"; sleep 0.1; done
-BUTTERFALL_UPDATE_TEST_FEED="http://127.0.0.1:$(cat "$W/port")"
-BUTTERFALL_UPDATE_TEST_KEYS="$W/keys.json"
-export BUTTERFALL_UPDATE_TEST_FEED BUTTERFALL_UPDATE_TEST_KEYS
-echo "fixtures ready in $(( $(date +%s) - T0 ))s, fake GitHub at $BUTTERFALL_UPDATE_TEST_FEED"
+BUTTERFLY_UPDATE_TEST_FEED="http://127.0.0.1:$(cat "$W/port")"
+BUTTERFLY_UPDATE_TEST_KEYS="$W/keys.json"
+export BUTTERFLY_UPDATE_TEST_FEED BUTTERFLY_UPDATE_TEST_KEYS
+echo "fixtures ready in $(( $(date +%s) - T0 ))s, fake GitHub at $BUTTERFLY_UPDATE_TEST_FEED"
 
-upd() { "$BUTTERFALL_CLIENT" update "$@" --app "$APP" --profile "$PROFILE" --python "$PY" 2>>"$W/butterfall-client.err"; }
+upd() { "$BUTTERFLY_CLIENT" update "$@" --app "$APP" --profile "$PROFILE" --python "$PY" 2>>"$W/butterfly-client.err"; }
 unchanged() {  # the installed stub is still 0.2.0, nothing staged next to it
   [ "$(version "$APP")" = 0.2.0 ] || die "$1: the installed app changed"
-  [ "$(ls -A "$APPS")" = Butterfall.app ] || die "$1: something was left next to the app: $(ls -A "$APPS")"
+  [ "$(ls -A "$APPS")" = Butterfly.app ] || die "$1: something was left next to the app: $(ls -A "$APPS")"
 }
 refused() {  # refused NAME WORDS: install must fail with WORDS and change nothing
   if out=$(upd install --confirm download,restart); then die "$1 was installed: $out"; fi
@@ -82,15 +82,15 @@ refused() {  # refused NAME WORDS: install must fail with WORDS and change nothi
 }
 
 # ------------------------------------------------------------- tamper cases
-cp "$REL/butterfall-update.json.sig" "$W/good.sig"
-"$PY" -I -c 'import base64,sys; sys.stdout.write(base64.b64encode(bytes(64)).decode())' > "$REL/butterfall-update.json.sig"
-refused "bad signature" "not signed by Butterfall"
-cp "$W/good.sig" "$REL/butterfall-update.json.sig"
+cp "$REL/butterfly-update.json.sig" "$W/good.sig"
+"$PY" -I -c 'import base64,sys; sys.stdout.write(base64.b64encode(bytes(64)).decode())' > "$REL/butterfly-update.json.sig"
+refused "bad signature" "not signed by Butterfly"
+cp "$W/good.sig" "$REL/butterfly-update.json.sig"
 
-cp "$REL/Butterfall-macOS.dmg" "$W/good.dmg"
-printf 'X' | dd of="$REL/Butterfall-macOS.dmg" bs=1 seek=2000 conv=notrunc 2>/dev/null
+cp "$REL/Butterfly-macOS.dmg" "$W/good.dmg"
+printf 'X' | dd of="$REL/Butterfly-macOS.dmg" bs=1 seek=2000 conv=notrunc 2>/dev/null
 refused "bad hash" "SHA-256"
-cp "$W/good.dmg" "$REL/Butterfall-macOS.dmg"
+cp "$W/good.dmg" "$REL/Butterfly-macOS.dmg"
 
 /usr/bin/plutil -replace CFBundleShortVersionString -string 0.4.0 "$APP/Contents/Info.plist"
 if out=$(upd install --confirm download,restart); then die "downgrade installed: $out"; fi
@@ -106,17 +106,17 @@ ok "check offers 0.3.0 to 0.2.0"
 
 if out=$(upd install --confirm download); then die "installed without the restart confirmation"; fi
 [ "$(version "$APP")" = 0.2.0 ] || die "installed without the restart confirmation"
-[ "$(version "$APPS/.Butterfall-update.app")" = 0.3.0 ] || die "nothing staged after Download"
+[ "$(version "$APPS/.Butterfly-update.app")" = 0.3.0 ] || die "nothing staged after Download"
 ok "after Download alone, 0.3.0 is only staged (hidden, verified); the app is unchanged"
 
 T1=$(date +%s)
 out=$(upd install --confirm download,restart) || die "install failed: $out"
 echo "$out" | sed 's/^/     /'
 [ "$(version "$APP")" = 0.3.0 ] || die "installed app is $(version "$APP")"
-[ "$(version "$PROFILE/Butterfall-previous.app")" = 0.2.0 ] || die "previous app not kept"
-[ "$(ls -A "$APPS")" = Butterfall.app ] || die "left over next to the app: $(ls -A "$APPS")"
+[ "$(version "$PROFILE/Butterfly-previous.app")" = 0.2.0 ] || die "previous app not kept"
+[ "$(ls -A "$APPS")" = Butterfly.app ] || die "left over next to the app: $(ls -A "$APPS")"
 /usr/bin/codesign --verify --strict "$APP" || die "installed app signature broken"
-[ "$("$APP/Contents/MacOS/Butterfall")" = "stub 0.3.0" ] || die "installed app does not run"
+[ "$("$APP/Contents/MacOS/Butterfly")" = "stub 0.3.0" ] || die "installed app does not run"
 ok "upgraded 0.2.0 -> 0.3.0 in $(( $(date +%s) - T1 ))s, old one kept in the profile"
 
 # ---------------------------------------------------------------- rollback

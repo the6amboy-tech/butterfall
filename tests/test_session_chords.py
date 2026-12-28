@@ -8,8 +8,8 @@ import pytest
 from brain_host import as_brain_host
 from test_brain import make
 
-from butterfall.brain.loop import global_shortcut, private_drive_shortcut
-from butterfall.commands import parse_line
+from butterfly.brain.loop import global_shortcut, private_drive_shortcut
+from butterfly.commands import parse_line
 
 
 def press(keys):

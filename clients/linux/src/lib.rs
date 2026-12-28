@@ -1,7 +1,7 @@
-//! Butterfall client for Linux.
+//! Butterfly client for Linux.
 //!
 //! The session, protocol, safety and privacy rules come from
-//! `butterfall-client-core`. This crate adds the Linux backends:
+//! `butterfly-client-core`. This crate adds the Linux backends:
 //!
 //! - X11 ([`x11`]): full screen from the root window (the default); Private
 //!   mode pastes only the bound process's own window pixmaps (Composite,
@@ -48,18 +48,18 @@ pub mod pw;
 #[cfg(target_os = "linux")]
 pub mod x11;
 
-use butterfall_client_core::backend::Backends;
-use butterfall_client_core::consent::Gate;
-use butterfall_client_core::fakes;
-use butterfall_client_core::privacy::TargetBinding;
-use butterfall_client_core::protocol::Mode;
-use butterfall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
-use butterfall_client_core::session::UserMonitor;
+use butterfly_client_core::backend::Backends;
+use butterfly_client_core::consent::Gate;
+use butterfly_client_core::fakes;
+use butterfly_client_core::privacy::TargetBinding;
+use butterfly_client_core::protocol::Mode;
+use butterfly_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
+use butterfly_client_core::session::UserMonitor;
 
 use crate::monitor::ChannelMonitor;
 
 pub const CLIENT_NAME: &str = concat!(
-    "butterfall-linux/",
+    "butterfly-linux/",
     env!("CARGO_PKG_VERSION_MAJOR"),
     ".",
     env!("CARGO_PKG_VERSION_MINOR")
@@ -72,7 +72,7 @@ pub fn disclosure(a: &Args) -> String {
         None => "your full screen (display 1)".into(),
     };
     format!(
-        "Butterfall is sharing {what} with the brain at {} until this run ends. \
+        "Butterfly is sharing {what} with the brain at {} until this run ends. \
          Press Esc twice to stop everything (on Wayland: the stop shortcut you confirm).",
         a.brain
     )
@@ -220,9 +220,9 @@ pub fn real_backends(mode: Mode, private: Option<&str>) -> Result<Real, String> 
 #[cfg(target_os = "linux")]
 mod linux {
     use super::*;
-    use butterfall_client_core::backend::{Accessibility, AxAction, Input};
-    use butterfall_client_core::privacy::{AxNode, ProcessProbe};
-    use butterfall_client_core::protocol::AxElement;
+    use butterfly_client_core::backend::{Accessibility, AxAction, Input};
+    use butterfly_client_core::privacy::{AxNode, ProcessProbe};
+    use butterfly_client_core::protocol::AxElement;
 
     use crate::display::{self, DisplayServer};
     use crate::proc::ProcProbe;
@@ -371,7 +371,7 @@ mod linux {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use butterfall_client_core::protocol::platform_of;
+    use butterfly_client_core::protocol::platform_of;
 
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| x.to_string()).collect()
@@ -417,7 +417,7 @@ mod tests {
 
     #[test]
     fn client_name_reports_the_package_release() {
-        let release = CLIENT_NAME.strip_prefix("butterfall-linux/").unwrap();
+        let release = CLIENT_NAME.strip_prefix("butterfly-linux/").unwrap();
         assert!(release.split('.').eq(env!("CARGO_PKG_VERSION").split('.').take(2)));
     }
 
@@ -456,15 +456,15 @@ mod tests {
 
     #[test]
     fn a_dry_run_without_a_stop_monitor_keeps_running() {
-        use butterfall_client_core::safety::Decision;
-        use butterfall_client_core::transport::{Transport, mem_pair};
-        use butterfall_client_core::{Client, ClientConfig};
+        use butterfly_client_core::safety::Decision;
+        use butterfly_client_core::transport::{Transport, mem_pair};
+        use butterfly_client_core::{Client, ClientConfig};
         use std::time::Duration;
 
         // Wayland without GlobalShortcuts, or a cancelled bind dialog: no monitor.
         for mode in [Mode::DryRun, Mode::Guide] {
             let (client_end, mut brain) = mem_pair();
-            let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"butterfall/0.2"}}"#;
+            let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"butterfly/0.2"}}"#;
             brain.send_text(created.into()).unwrap();
             let mut cfg = ClientConfig::new(CLIENT_NAME);
             cfg.mode = mode;

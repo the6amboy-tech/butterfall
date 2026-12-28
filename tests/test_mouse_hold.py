@@ -2,12 +2,12 @@ import asyncio
 
 import pytest
 
-from butterfall.act.events import HeldState, plan_events, release_all
-from butterfall.act.mapping import Mapping
-from butterfall.commands import Command, Rejected, parse_line
-from butterfall.decide.fake import FakeDecider
-from butterfall.providers.gemini_computer_use import action_to_lines
-from butterfall.safety.gate import SafetyGate
+from butterfly.act.events import HeldState, plan_events, release_all
+from butterfly.act.mapping import Mapping
+from butterfly.commands import Command, Rejected, parse_line
+from butterfly.decide.fake import FakeDecider
+from butterfly.providers.gemini_computer_use import action_to_lines
+from butterfly.safety.gate import SafetyGate
 from brain_host import as_brain_host
 
 
@@ -56,8 +56,8 @@ def test_mouse_hold_is_risk_checked():
 
 
 def test_gemini_vendors_registered(monkeypatch):
-    from butterfall.config import Config
-    from butterfall.providers import get_provider
+    from butterfly.config import Config
+    from butterfly.providers import get_provider
 
     monkeypatch.setenv("GEMINI_API_KEY", "g")
     assert "gemini" in get_provider("gemini-live:gemini-4-live", Config()).name

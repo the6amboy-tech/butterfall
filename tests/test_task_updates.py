@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from butterfall.config import Config
-from butterfall.live.agent import LiveAgent
-from butterfall.server.session import Session
+from butterfly.config import Config
+from butterfly.live.agent import LiveAgent
+from butterfly.server.session import Session
 
 
 def app_fields(mcp):

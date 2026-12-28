@@ -1,4 +1,4 @@
-# Butterfall validation
+# Butterfly validation
 
 Validation date: 2026-12-21. Environment: Linux x86_64, Python 3.12.14, Rust 1.98.1.
 
@@ -45,7 +45,7 @@ The 49 Python skips include platform-specific cases and tests requiring resource
 Command:
 
 ```sh
-.venv/bin/python scripts/bench_speed.py --runs 3 --scenario all --label butterfall-linux-pipeline
+.venv/bin/python scripts/bench_speed.py --runs 3 --scenario all --label butterfly-linux-pipeline
 ```
 
 Fifteen of fifteen fixture runs completed successfully, three per scenario. This uses the real wire protocol, session loop and action gate, with simulated speech recognition, planner, decision model and desktop. The injected model first-token latency was 1,200 ms, speech recognition 300 ms and decisions 400 ms, with 15% seeded jitter. Times below are measured from the end of speech and include roughly 500 ms of endpoint detection.
@@ -72,18 +72,18 @@ Live provider adapters and streaming behavior have fixture coverage. Real microp
 
 The prepared checkout was subsequently built on an Apple silicon Mac with Swift 6.3.2 Command Line Tools and Python 3.12.14.
 
-- `make app` completed, producing Butterfall.app, FixtureApp.app and butterfall-client. The build used this Mac's existing Apple Development signing identity. Signature verification with `codesign --verify --deep --strict` and Info.plist validation passed.
-- Butterfall.app was installed in `/Applications` and its first-run interface was opened.
+- `make app` completed, producing Butterfly.app, FixtureApp.app and butterfly-client. The build used this Mac's existing Apple Development signing identity. Signature verification with `codesign --verify --deep --strict` and Info.plist validation passed.
+- Butterfly.app was installed in `/Applications` and its first-run interface was opened.
 - `make test-swift`: **702 tests passed in 74 suites**.
 - Focused Python checks for app providers, app status, accounts, account timeouts and protocol specifications: **65 passed**. `pip check` found no broken requirements. A full local Python run was interrupted before completion and is not counted as a pass; the Linux regression results above remain separate.
 - The installed app's `--self-test` passed. It started the real Python brain, verified the disclosure gate and completed five scripted dry-run steps using simulated frames. This is not a hosted-model accuracy test.
 - Screen Recording, Accessibility and Microphone were verified enabled in macOS System Settings. After restarting the installed app, its readiness report recorded all three as available and screen frames as seen.
 
-The local installation selected the existing ChatGPT plan sign-in through Codex. On 2026-12-22, an observation-only request completed through that real hosted provider in Dry-run: Butterfall described the visible window and returned a successful completion without clicking or typing. The task history recorded both the answer and completion as successful. This verifies one live screen-description request, not general accuracy or performance. Real microphone transcription remains unverified; cloud transcription needs an API key, or the user can select an optional local speech model in Settings > Voice. No DMG, notarization or published binary release was produced. The source build retains its Python environment in the checkout; keep that folder in place.
+The local installation selected the existing ChatGPT plan sign-in through Codex. On 2026-12-22, an observation-only request completed through that real hosted provider in Dry-run: Butterfly described the visible window and returned a successful completion without clicking or typing. The task history recorded both the answer and completion as successful. This verifies one live screen-description request, not general accuracy or performance. Real microphone transcription remains unverified; cloud transcription needs an API key, or the user can select an optional local speech model in Settings > Voice. No DMG, notarization or published binary release was produced. The source build retains its Python environment in the checkout; keep that folder in place.
 
 ## Publishing
 
-The prepared `main` branch, including commit `812f7fb2e823e8e2b1432c56e254a4d28eaa62bb`, was successfully published to `https://github.com/the6amboy-tech/butterfall` using the local Mac's GitHub CLI authorization after workflow access was approved. The remote head and README blob were verified against the local checkout. The earlier Cloud HTTP 403 failures did not apply to this Mac's authorization. This describes the original source handoff. See [release notes](docs/release-notes/v0.3.3.md) for the later installer builds. See `docs/mac-setup.md` for installation and first-run instructions.
+The prepared `main` branch, including commit `812f7fb2e823e8e2b1432c56e254a4d28eaa62bb`, was successfully published to `https://github.com/the6amboy-tech/butterfly` using the local Mac's GitHub CLI authorization after workflow access was approved. The remote head and README blob were verified against the local checkout. The earlier Cloud HTTP 403 failures did not apply to this Mac's authorization. This describes the original source handoff. See [release notes](docs/release-notes/v0.3.4.md) for the later installer builds. See `docs/mac-setup.md` for installation and first-run instructions.
 
 ## Hands-free local speech update (2026-12-22)
 

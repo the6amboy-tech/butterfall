@@ -1,7 +1,7 @@
 //! The real Linux backends against Xvfb, at-spi2-core and two GTK fixture
 //! windows (one the target, one another app stacked over it). Run by
 //! `clients/linux/scripts/e2e.sh`, which starts all of that on a Linux
-//! machine (CI: ubuntu-latest). Skipped unless BUTTERFALL_LINUX_E2E=1, and
+//! machine (CI: ubuntu-latest). Skipped unless BUTTERFLY_LINUX_E2E=1, and
 //! compiled only on Linux.
 //!
 //! Everything happens on the virtual X server: nothing on a real screen is
@@ -14,24 +14,24 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use butterfall_client_core::backend::{Accessibility, AxAction, Capture, Input};
-use butterfall_client_core::plan::PlannedEvent;
-use butterfall_client_core::privacy::{CaptureScope, ProcessProbe, TargetBinding, element_table, plan_capture};
-use butterfall_client_core::protocol::Mode;
-use butterfall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
-use butterfall_client_core::safety::{EVENT_TAG, UserEventKind};
-use butterfall_linux::atspi_dbus::DbusSource;
-use butterfall_linux::ax::AtspiAx;
-use butterfall_linux::monitor::ChannelMonitor;
-use butterfall_linux::proc::ProcProbe;
-use butterfall_linux::x11::{X11, X11Capture, XTestInput, start_monitor};
+use butterfly_client_core::backend::{Accessibility, AxAction, Capture, Input};
+use butterfly_client_core::plan::PlannedEvent;
+use butterfly_client_core::privacy::{CaptureScope, ProcessProbe, TargetBinding, element_table, plan_capture};
+use butterfly_client_core::protocol::Mode;
+use butterfly_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
+use butterfly_client_core::safety::{EVENT_TAG, UserEventKind};
+use butterfly_linux::atspi_dbus::DbusSource;
+use butterfly_linux::ax::AtspiAx;
+use butterfly_linux::monitor::ChannelMonitor;
+use butterfly_linux::proc::ProcProbe;
+use butterfly_linux::x11::{X11, X11Capture, XTestInput, start_monitor};
 use serde_json::Value;
 
 fn enabled() -> bool {
-    if std::env::var("BUTTERFALL_LINUX_E2E").as_deref() == Ok("1") {
+    if std::env::var("BUTTERFLY_LINUX_E2E").as_deref() == Ok("1") {
         return true;
     }
-    eprintln!("skipped: run clients/linux/scripts/e2e.sh (sets BUTTERFALL_LINUX_E2E=1)");
+    eprintln!("skipped: run clients/linux/scripts/e2e.sh (sets BUTTERFLY_LINUX_E2E=1)");
     false
 }
 
@@ -68,8 +68,8 @@ fn xvfb_end_to_end() {
     if !enabled() {
         return;
     }
-    let target = binding("BUTTERFALL_FIXTURE_STATUS");
-    let other = binding("BUTTERFALL_OTHER_STATUS");
+    let target = binding("BUTTERFLY_FIXTURE_STATUS");
+    let other = binding("BUTTERFLY_OTHER_STATUS");
 
     // 1. Window list: both fixtures, owned by pid plus start time.
     let x = X11::connect().unwrap();
@@ -105,7 +105,7 @@ fn xvfb_end_to_end() {
     let scope = CaptureScope::Private {
         display: 1,
         binding: target,
-        name: "butterfall-fixture".into(),
+        name: "butterfly-fixture".into(),
     };
     let mut private = X11Capture::new(X11::connect().unwrap(), Some(target)).unwrap();
     // The target's window counts only once Damage reports the app redrew it
@@ -151,20 +151,20 @@ fn xvfb_end_to_end() {
     // 5. Background mode acts through AT-SPI without the pointer.
     let el = |t: &str| table.iter().find(|e| e.title.as_deref() == Some(t)).unwrap().clone();
     assert_eq!(ax.act(target, &el("Press me"), &AxAction::Press), Ok("ax-press"));
-    wait_for("the press", || status("BUTTERFALL_FIXTURE_STATUS")["pressed"] == 1);
+    wait_for("the press", || status("BUTTERFLY_FIXTURE_STATUS")["pressed"] == 1);
     assert_eq!(ax.act(target, &el("Name"), &AxAction::Focus), Ok("ax-focus"));
     assert_eq!(
         ax.act(target, &el("Name"), &AxAction::Insert("Ada".into())),
         Ok("ax-insert")
     );
     wait_for("the text", || {
-        status("BUTTERFALL_FIXTURE_STATUS")["name"]
+        status("BUTTERFLY_FIXTURE_STATUS")["name"]
             .as_str()
             .unwrap_or("")
             .contains("Ada")
     });
     assert_eq!(
-        status("BUTTERFALL_OTHER_STATUS")["pressed"],
+        status("BUTTERFLY_OTHER_STATUS")["pressed"],
         0,
         "the other app was not touched"
     );
@@ -192,9 +192,9 @@ fn xvfb_end_to_end() {
     );
 
     // 7. The whole client against the real brain (fake model), Private mode.
-    if let Ok(python) = std::env::var("BUTTERFALL_PYTHON") {
+    if let Ok(python) = std::env::var("BUTTERFLY_PYTHON") {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
-        let fixture = PathBuf::from(std::env::var_os("BUTTERFALL_FIXTURE_STATUS").unwrap());
+        let fixture = PathBuf::from(std::env::var_os("BUTTERFLY_FIXTURE_STATUS").unwrap());
         let data = fixture.parent().unwrap().join("brain");
         std::fs::create_dir_all(&data).unwrap();
         let mut brain = Command::new(python)
@@ -210,7 +210,7 @@ fn xvfb_end_to_end() {
             .read_line(&mut line)
             .unwrap();
         let port = line.trim().strip_prefix("PORT ").unwrap().to_string();
-        let real = butterfall_linux::real_backends(Mode::DryRun, Some("butterfall-fixture")).unwrap_or_else(|err| {
+        let real = butterfly_linux::real_backends(Mode::DryRun, Some("butterfly-fixture")).unwrap_or_else(|err| {
             let x11 = X11::connect().unwrap().candidates(&ProcProbe);
             let atspi = DbusSource::connect().map(|mut d| d.app_names()).unwrap_or_default();
             panic!("{err}\nX11 candidates: {x11:?}\nAT-SPI apps: {atspi:?}")
@@ -220,21 +220,21 @@ fn xvfb_end_to_end() {
             brain: format!("ws://127.0.0.1:{port}/v1/session"),
             text: Some("show me a dry run".into()),
             mode: Mode::DryRun,
-            private: Some("butterfall-fixture".into()),
+            private: Some("butterfly-fixture".into()),
             fake: false,
             seconds: 20,
             yes: false,
         };
         assert!(real.monitor.is_some(), "the XInput2 monitor started");
-        let monitor = butterfall_linux::require_monitor(Mode::DryRun, real.monitor).unwrap();
+        let monitor = butterfly_linux::require_monitor(Mode::DryRun, real.monitor).unwrap();
         let hooks = RunHooks {
             target: real.target.unwrap_or(FAKE_TARGET),
-            user_events: butterfall_linux::user_monitor(monitor),
+            user_events: butterfly_linux::user_monitor(monitor),
             // Xvfb: a virtual screen, nothing of this computer.
             consent: None,
             owner_token: None,
         };
-        let out = runner::run_with(butterfall_linux::CLIENT_NAME, &args, real.backends, hooks).unwrap();
+        let out = runner::run_with(butterfly_linux::CLIENT_NAME, &args, real.backends, hooks).unwrap();
         drop(brain.stdin.take());
         let _ = brain.wait();
         assert!(out[0].starts_with("session "), "{out:?}");

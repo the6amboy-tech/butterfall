@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from butterfall.commands import MAX_TYPE_CHARS, Command, parse_line
-from butterfall.config import Config
-from butterfall.providers.fake import FakeProvider
-from butterfall.server.dispatch import WINDOWS_DRIVE_TYPE_CHARS, type_too_long
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.commands import MAX_TYPE_CHARS, Command, parse_line
+from butterfly.config import Config
+from butterfly.providers.fake import FakeProvider
+from butterfly.server.dispatch import WINDOWS_DRIVE_TYPE_CHARS, type_too_long
+from butterfly.server.session import Session
+from butterfly.types import Frame
 
 from brain_host import as_brain_host
 
@@ -61,7 +61,7 @@ def test_only_windows_drive_type_lines_are_capped():
 
 
 def test_the_brain_platform_default_counts(monkeypatch):
-    from butterfall import platforms
+    from butterfly import platforms
 
     monkeypatch.setattr(platforms, "local_platform", lambda: "windows")
     assert type_too_long(_type(1_001), "drive", None) is not None

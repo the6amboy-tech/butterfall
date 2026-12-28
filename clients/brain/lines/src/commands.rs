@@ -1,5 +1,5 @@
 //! The line grammar: one command per line, parsed as soon as its newline
-//! arrives. Port of `butterfall/commands.py` (parse_line, LineParser, the
+//! arrives. Port of `butterfly/commands.py` (parse_line, LineParser, the
 //! 0-1000 grid), output for output: the same Command or Rejected, the same
 //! canonical line, the same reason text (`tests/parity.rs`).
 //!
@@ -9,9 +9,9 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use butterfall_pycompat::pattern::Flags;
-use butterfall_pycompat::re::{PyRe, group};
-use butterfall_pycompat::text::{self, is_printable, len, lower, prefix, repr, round, strip, suffix};
+use butterfly_pycompat::pattern::Flags;
+use butterfly_pycompat::re::{PyRe, group};
+use butterfly_pycompat::text::{self, is_printable, len, lower, prefix, repr, round, strip, suffix};
 use serde_json::{Map, Value, json};
 
 use crate::draw;

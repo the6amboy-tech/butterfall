@@ -18,11 +18,11 @@ from brain_host import as_brain_host
 from test_background_recovery import planner
 from test_server import client, send, until
 
-from butterfall.config import Config
-from butterfall.providers import _http
-from butterfall.providers._http import DEFAULT_TIMEOUT, LOCAL_TIMEOUT, timeout_for
-from butterfall.providers.fake import FakeProvider
-from butterfall.server.session import slow_local_hint, timed_out, with_hint
+from butterfly.config import Config
+from butterfly.providers import _http
+from butterfly.providers._http import DEFAULT_TIMEOUT, LOCAL_TIMEOUT, timeout_for
+from butterfly.providers.fake import FakeProvider
+from butterfly.server.session import slow_local_hint, timed_out, with_hint
 
 
 @pytest.mark.parametrize(
@@ -77,7 +77,7 @@ def test_a_local_model_read_timeout_tells_the_linux_client_what_helps(monkeypatc
             yield ""  # an async generator
 
     planner(monkeypatch, [["done"]], [])
-    monkeypatch.setattr("butterfall.server.session.get_provider", lambda *_: Slow())
+    monkeypatch.setattr("butterfly.server.session.get_provider", lambda *_: Slow())
 
     async def run():
         async with client("dry-run", platform="linux") as (ws, s):

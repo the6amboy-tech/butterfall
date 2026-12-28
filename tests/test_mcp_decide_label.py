@@ -7,9 +7,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
-from butterfall.config import Config
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.config import Config
+from butterfly.server.session import Session
+from butterfly.types import Frame
 
 QUESTION = {"name": "q", "kind": "predicate", "instructions": "Is a dialog open?"}
 

@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from butterfall.commands import Command, element_dialog, parse_line
-from butterfall.elements import parse_table
-from butterfall.safety.gate import SafetyGate
-from butterfall.tasks.routines import Step
+from butterfly.commands import Command, element_dialog, parse_line
+from butterfly.elements import parse_table
+from butterfly.safety.gate import SafetyGate
+from butterfly.tasks.routines import Step
 
 from test_gate_bypasses import run
 

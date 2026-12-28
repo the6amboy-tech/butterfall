@@ -7,10 +7,10 @@ from unittest.mock import patch
 import pytest
 from PIL import Image
 
-from butterfall.capture import encode_jpeg
-from butterfall.config import Config
-from butterfall.privacy import FrameGuard
-from butterfall.server.session import HEADER, Session
+from butterfly.capture import encode_jpeg
+from butterfly.config import Config
+from butterfly.privacy import FrameGuard
+from butterfly.server.session import HEADER, Session
 
 
 @pytest.fixture

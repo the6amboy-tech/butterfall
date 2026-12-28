@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock
 import pytest
 from test_live import local_session
 
-from butterfall.live.base import LiveEvent
-from butterfall.live.fake import FakeLiveBackend
-from butterfall.server.session import LiveStartError
+from butterfly.live.base import LiveEvent
+from butterfly.live.fake import FakeLiveBackend
+from butterfly.server.session import LiveStartError
 
 
 def states(s):

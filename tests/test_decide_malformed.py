@@ -11,8 +11,8 @@ import asyncio
 
 import pytest
 
-from butterfall.decide.base import Question
-from butterfall.decide.structured import StructuredDecider, answers
+from butterfly.decide.base import Question
+from butterfly.decide.structured import StructuredDecider, answers
 
 Q = Question("done", "predicate", "Is it done?")
 

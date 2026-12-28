@@ -16,8 +16,8 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from butterfall.providers.base import Message, ProviderError
-from butterfall.providers.openrouter import REASONING_HEADROOM, OpenRouterProvider
+from butterfly.providers.base import Message, ProviderError
+from butterfly.providers.openrouter import REASONING_HEADROOM, OpenRouterProvider
 
 MANDATORY = {"error": {"message": "Reasoning is mandatory for this endpoint and cannot be disabled.", "code": 400}}
 
@@ -46,7 +46,7 @@ def run(provider, replies, max_tokens=600):
             out += chunk
         return out
 
-    with patch("butterfall.providers._http.client", return_value=client):
+    with patch("butterfly.providers._http.client", return_value=client):
         return asyncio.run(go()), seen
 
 

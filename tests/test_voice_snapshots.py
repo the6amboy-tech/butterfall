@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from butterfall.audio import EnergyVAD, VoicePipeline, voice
+from butterfly.audio import EnergyVAD, VoicePipeline, voice
 
 RATE = 16_000
 SPEECH = b"\x00\x20" * 1600

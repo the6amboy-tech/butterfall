@@ -2,7 +2,7 @@
 
 from contextlib import closing
 
-from butterfall.tasks import TaskStore
+from butterfly.tasks import TaskStore
 
 
 def test_session_notes_skip_unrelated_tasks():

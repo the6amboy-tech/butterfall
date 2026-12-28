@@ -1,13 +1,13 @@
-# Butterfall for Windows
+# Butterfly for Windows
 
 The Windows client: the shared Rust core (`../core`) plus real Windows
-backends. One binary, `butterfall-windows`, talks to the brain over the loopback
+backends. One binary, `butterfly-windows`, talks to the brain over the loopback
 WebSocket like the macOS app does.
 
 ```
-butterfall-windows [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
+butterfly-windows [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
                  [--mode dry-run|background|guide] [--private APP] [--seconds N]
-butterfall-windows --fake ...      # fake backends, any OS: nothing captured or touched
+butterfly-windows --fake ...      # fake backends, any OS: nothing captured or touched
 ```
 
 Dry-run is the default. Full screen is the default capture scope; `--private
@@ -31,7 +31,7 @@ Command results and replies go to stdout. The exit status is 0 when the task
 is done, when you stopped it with Esc twice, or when there was no `--text`
 (a connection check); 1 when the brain stopped the task, `--seconds` ran out
 first or the run failed (no brain, for one), with the reason on stderr; 2 for bad arguments, including a blank
-`--text`. The Linux client (`butterfall-linux`) shares this runner.
+`--text`. The Linux client (`butterfly-linux`) shares this runner.
 
 If every build script fails on Windows with `LNK1104: cannot open file
 ...build_script_build-*.exe`, the checkout path is too long: files under
@@ -62,13 +62,13 @@ the agent) applies while commands run or the agent holds a key or button,
 and not in background or guide mode, as in the macOS app: the rest of the
 batch never runs and held keys are let go.
 
-Esc twice may not reach Butterfall while a window running as administrator
+Esc twice may not reach Butterfly while a window running as administrator
 has focus: Windows does not pass input meant for an elevated window to a
 non-elevated process's hooks. Click a normal window first, or close the
-terminal running `butterfall-windows`. The client says so before the first frame.
+terminal running `butterfly-windows`. The client says so before the first frame.
 
 Drive mode needs a consent UI the headless binary does not have, so
-`butterfall-windows` refuses `--mode drive` today (TODO in
+`butterfly-windows` refuses `--mode drive` today (TODO in
 `clients/core/src/runner.rs`). The drive fixes above are tested with fakes on
 any OS and, on the Windows runner, by `tests/e2e_windows.rs`; none has run on
 a real desktop yet.
@@ -94,7 +94,7 @@ make test-clients      # plus the real brain: tests/brain_platform.rs checks ctr
 ```
 
 `tests/e2e_windows.rs` runs on a real Windows desktop only (the
-`windows-latest` CI job sets `BUTTERFALL_WINDOWS_E2E=1`): it starts the brain
+`windows-latest` CI job sets `BUTTERFLY_WINDOWS_E2E=1`): it starts the brain
 with a scripted fake model and the fixture app (`src/bin/fixture.rs`: a Name
 field, a Password field holding a known secret, a button), binds to the
 fixture in Private mode, types into the field and presses the button through
@@ -115,20 +115,20 @@ particular apps, Windows versions and display configurations.
 
 ## Packaging
 
-`packaging/build-msi.ps1` builds `Butterfall-<version>-x64.msi` (WiX 5, pinned):
+`packaging/build-msi.ps1` builds `Butterfly-<version>-x64.msi` (WiX 5, pinned):
 the release client in `bin\` (added to PATH), the python.org Windows
 embeddable Python in `brain\python\` (version and SHA-256 pinned in the
-script), the brain and its dependencies next to it, `butterfall-brain.cmd`
-to start it on loopback, and `butterfall.cmd`, the Start menu entry. Only
-`bin\` goes on PATH, so `bin\butterfall-brain.cmd` runs the brain launcher one
-folder up: `butterfall-brain.cmd` (arguments pass through, e.g. `--port 8799`)
-and `butterfall-windows` both work by name in a new terminal (public #1105).
+script), the brain and its dependencies next to it, `butterfly-brain.cmd`
+to start it on loopback, and `butterfly.cmd`, the Start menu entry. Only
+`bin\` goes on PATH, so `bin\butterfly-brain.cmd` runs the brain launcher one
+folder up: `butterfly-brain.cmd` (arguments pass through, e.g. `--port 8799`)
+and `butterfly-windows` both work by name in a new terminal (public #1105).
 
-- **Started by hand.** `butterfall-windows` run from a terminal, without
+- **Started by hand.** `butterfly-windows` run from a terminal, without
   `--fake`, starts the bundled brain itself when nothing listens at `--brain`
   (public #1213: it used to stop at "connection refused"). It finds the brain
   one folder above its own `bin\` (`brain\python\python.exe`), runs it the
-  way `butterfall-brain.cmd` does on the `--brain` port, waits up to a minute
+  way `butterfly-brain.cmd` does on the `--brain` port, waits up to a minute
   for it to listen, prints its notes (a missing model key, for one), and
   stops it when the run ends; the brain also exits when the client's pipe to
   it closes. If the brain exits before it listens, never listens, or dies
@@ -138,63 +138,63 @@ and `butterfall-windows` both work by name in a new terminal (public #1105).
   the brain".
 
 - **The brain proves it is ours.** A brain the client or the Start menu entry
-  starts gets a fresh 32-byte owner token in `BUTTERFALL_OWNER_TOKEN` (the
+  starts gets a fresh 32-byte owner token in `BUTTERFLY_OWNER_TOKEN` (the
   entry makes it with the bundled Python). Every client run sends a fresh
-  nonce and HMAC-SHA256(token, "butterfall owner app\n" + nonce) in
-  `session.create` and needs HMAC-SHA256(token, "butterfall owner brain\n" +
+  nonce and HMAC-SHA256(token, "butterfly owner app\n" + nonce) in
+  `session.create` and needs HMAC-SHA256(token, "butterfly owner brain\n" +
   nonce) back in `session.created`: the Mac app's handshake. Until then the
   client acts on nothing the brain sends (no command, element table or
   confirmation reply), and without it the run stops with "brain not
   verified" before any frame. The token never crosses the socket. If another
-  program (not a Butterfall brain) holds the asked port, the client starts its
+  program (not a Butterfly brain) holds the asked port, the client starts its
   brain on the next free one, up to 10 ports on. A brain started by hand
-  (`butterfall-brain.cmd`, no token) is used as it is, and the run prints
+  (`butterfly-brain.cmd`, no token) is used as it is, and the run prints
   "brain not verified: this launch did not start the brain".
 
 - **A second launch.** A brain started with a token serves only the
-  Butterfall that started it. A second Start menu launch, or
-  `butterfall-windows` in a terminal, while that brain runs is refused by
-  it: the client says "another Butterfall is running ... Close that Butterfall
-  first (on Windows, the "Butterfall brain" window on the taskbar)" and exits
-  3, and the Start menu entry prints "Butterfall is already running" at once
+  Butterfly that started it. A second Start menu launch, or
+  `butterfly-windows` in a terminal, while that brain runs is refused by
+  it: the client says "another Butterfly is running ... Close that Butterfly
+  first (on Windows, the "Butterfly brain" window on the taskbar)" and exits
+  3, and the Start menu entry prints "Butterfly is already running" at once
   instead of waiting a minute for a second brain that cannot get the port.
-  If the first launch's brain window was closed, `butterfall-windows` starts
+  If the first launch's brain window was closed, `butterfly-windows` starts
   its own brain with a fresh token.
 
 - **Keys and hosted services.** The brain the client or the Start menu entry
   starts keeps the keys set in the shell (that is where the planner's key
   lives on Windows), but runs with `serve --only-named-hosted`: the safety
   check and speech-to-text use a hosted model only when you named one
-  (`decider` / `stt` in the brain's config file, `BUTTERFALL_DECIDER` /
-  `BUTTERFALL_STT`, or `--decider` / `--stt` to `butterfall-brain.cmd`).
+  (`decider` / `stt` in the brain's config file, `BUTTERFLY_DECIDER` /
+  `BUTTERFLY_STT`, or `--decider` / `--stt` to `butterfly-brain.cmd`).
   Otherwise the safety check is the offline `local` checker and push to talk
   is off, even with `OPENAI_API_KEY` set, and the brain prints a `note:`
   saying so (public #1250). Every run then prints which hosted services the
   brain sends the screen, text or audio to, from its `session.created`, for
   example `hosted services the brain sends screen, text or audio to:
   Anthropic (planner)`. A self-hosted server is named when its
-  `BUTTERFALL_<VENDOR>_BASE_URL` in this shell is not loopback; an
+  `BUTTERFLY_<VENDOR>_BASE_URL` in this shell is not loopback; an
   OpenAI-compatible server without one is named as "set in the brain's
-  config". `butterfall-brain.cmd` run by hand does not add the flag.
+  config". `butterfly-brain.cmd` run by hand does not add the flag.
 
 - **What a user sees.** The installer shows the license, its progress and a
-  last page that says where Butterfall was installed and that it is in the
+  last page that says where Butterfly was installed and that it is in the
   Start menu (WiX's UI extension, pinned to the WiX version). The Start menu
-  entry "Butterfall" (all users) runs `butterfall.cmd`. It first says that the
+  entry "Butterfly" (all users) runs `butterfly.cmd`. It first says that the
   Windows preview plans each task and shows what it would do, and does not
   click or type yet. It starts the brain in its own minimized window through
-  `butterfall-brain.cmd`, unless a brain already answers. It waits up to a
-  minute for the connection check to pass (`butterfall-windows --fake` with no
+  `butterfly-brain.cmd`, unless a brain already answers. It waits up to a
+  minute for the connection check to pass (`butterfly-windows --fake` with no
   task: fake backends, so the check installs no input hooks and captures no
-  screen), then asks for tasks and runs each one with `butterfall-windows` in
+  screen), then asks for tasks and runs each one with `butterfly-windows` in
   dry-run. `cmd.exe` runs both launchers, so no new program ships for them;
-  the build writes them with CRLF line ends. Apps and features lists Butterfall
+  the build writes them with CRLF line ends. Apps and features lists Butterfly
   with links to the project and its issues, and removes it.
 - **Package check.** Before installing anything, the `msi` CI job and the
   release job run `scripts/ci/check_msi.py tables` on the built MSI. It reads
-  the MSI's own database and fails unless it ships `butterfall.cmd`, both
-  `butterfall-brain.cmd` copies, the client, the brain's `python.exe` and
-  `LICENSE.txt`, the Start menu entry running `butterfall.cmd`, the PATH entry,
+  the MSI's own database and fails unless it ships `butterfly.cmd`, both
+  `butterfly-brain.cmd` copies, the client, the brain's `python.exe` and
+  `LICENSE.txt`, the Start menu entry running `butterfly.cmd`, the PATH entry,
   the setup pages and the upgrade code. The v0.2.0 MSI had no launchers, no
   Start menu entry and no setup pages (public #1440, #1462). The same script
   runs locally with msitools: `python3 scripts/ci/check_msi.py tables <msi>`.
@@ -207,7 +207,7 @@ and `butterfall-windows` both work by name in a new terminal (public #1105).
   MSI silently and checks the Apps and features entry (name, version,
   publisher, uninstall command), the Start menu entry and its target, the
   installed files, that the installed brain imports, and, with the PATH a
-  new terminal gets, that `butterfall-brain.cmd` and `butterfall-windows` are
+  new terminal gets, that `butterfly-brain.cmd` and `butterfly-windows` are
   found by name and the brain starts by name. Then it uninstalls
   and checks that the entry, the Start menu entry and the folder are gone.
 
@@ -249,7 +249,7 @@ and `butterfall-windows` both work by name in a new terminal (public #1105).
   wheels (cffi, cryptography, msgpack, pillow, pydantic-core, pywin32,
   rpds-py, websockets). The build prints them; Smart App Control judges those
   by reputation.
-- **Isolated brain:** `butterfall-brain.cmd` runs `python.exe -I -B`, so user
+- **Isolated brain:** `butterfly-brain.cmd` runs `python.exe -I -B`, so user
   site-packages, `PYTHONPATH` and `PYTHONUSERBASE` cannot load code into it.
 - **No build-machine paths:** the client is built with `--remap-path-prefix`
   for the checkout and the cargo home, pip installs with `--no-compile`,

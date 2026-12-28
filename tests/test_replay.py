@@ -6,8 +6,8 @@ from io import BytesIO, TextIOWrapper
 
 import pytest
 
-from butterfall.cli import main
-from butterfall.telemetry import read_run
+from butterfly.cli import main
+from butterfly.telemetry import read_run
 from test_routines import app
 
 

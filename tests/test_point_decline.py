@@ -10,10 +10,10 @@ import asyncio
 
 import pytest
 
-from butterfall.act.executor import ExecResult
-from butterfall.config import Config
-from butterfall.decide import get_decider
-from butterfall.point.dexter import PointResult
+from butterfly.act.executor import ExecResult
+from butterfly.config import Config
+from butterfly.decide import get_decider
+from butterfly.point.dexter import PointResult
 
 from test_brain import make
 

@@ -5,8 +5,8 @@ import asyncio
 import httpx
 import pytest
 
-from butterfall.providers import _http
-from butterfall.providers.openai_compatible import OpenAICompatibleProvider
+from butterfly.providers import _http
+from butterfly.providers.openai_compatible import OpenAICompatibleProvider
 from test_brain import make
 
 ROLE = 'data: {"choices":[{"delta":{"role":"assistant"}}]}\n\n'

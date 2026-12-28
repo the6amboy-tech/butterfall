@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from butterfall import instant
-from butterfall.commands import Command, Rejected, parse_line, quote
-from butterfall.safety.gate import SafetyGate
+from butterfly import instant
+from butterfly.commands import Command, Rejected, parse_line, quote
+from butterfly.safety.gate import SafetyGate
 from test_brain import make
 from test_instant import ack, client, send, until
 from brain_host import as_brain_host
@@ -108,7 +108,7 @@ def test_open_with_a_full_stop_follows_the_lead_rule():
 
 
 def test_tld_list_is_the_iana_root_zone():
-    from butterfall.tlds import TLDS
+    from butterfly.tlds import TLDS
 
     assert {"com", "org", "io", "uk", "de", "dev", "app"} <= TLDS
     assert not {"csv", "notatld", "heic", "local", "localhost"} & TLDS

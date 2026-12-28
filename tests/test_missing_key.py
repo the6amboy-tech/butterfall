@@ -5,8 +5,8 @@ import asyncio
 import pytest
 from test_firstrun import _session
 
-from butterfall.config import Config
-from butterfall.server.dispatch import MissingKey
+from butterfly.config import Config
+from butterfly.server.dispatch import MissingKey
 
 
 def test_missing_key_is_raised_before_any_work(monkeypatch):

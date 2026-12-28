@@ -4,10 +4,10 @@ import asyncio
 
 import pytest
 
-from butterfall.config import Config
-from butterfall.providers.fake import FakeProvider
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.config import Config
+from butterfly.providers.fake import FakeProvider
+from butterfly.server.session import Session
+from butterfly.types import Frame
 from test_brain import _clicks, _live, _screen_moves_after_each_action
 
 

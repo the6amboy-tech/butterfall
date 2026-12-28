@@ -3,9 +3,9 @@ import asyncio
 import httpx
 import pytest
 
-from butterfall.providers import _http
-from butterfall.providers.base import Message, ProviderError
-from butterfall.providers.openai_compatible import OpenAICompatibleProvider
+from butterfly.providers import _http
+from butterfly.providers.base import Message, ProviderError
+from butterfly.providers.openai_compatible import OpenAICompatibleProvider
 
 
 def collect(monkeypatch, body: str) -> list[str]:

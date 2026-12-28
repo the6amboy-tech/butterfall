@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from butterfall import config
-from butterfall.cli import main
+from butterfly import config
+from butterfly.cli import main
 
 
 def test_optional_default_config_files_may_be_absent(monkeypatch, tmp_path):
@@ -13,7 +13,7 @@ def test_optional_default_config_files_may_be_absent(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("kind", ["missing", "directory", "malformed"])
 def test_doctor_reports_explicit_config_errors_before_checking_permissions(kind, tmp_path, monkeypatch, capsys):
-    path = tmp_path / "butterfall.toml"
+    path = tmp_path / "butterfly.toml"
     if kind == "directory":
         path.mkdir()
     elif kind == "malformed":
@@ -22,7 +22,7 @@ def test_doctor_reports_explicit_config_errors_before_checking_permissions(kind,
     def unexpected_permission_check():
         pytest.fail("an invalid explicit config must stop before permission checks")
 
-    monkeypatch.setattr("butterfall.cli._perm_checks", unexpected_permission_check)
+    monkeypatch.setattr("butterfly.cli._perm_checks", unexpected_permission_check)
     assert main(["doctor", "--config", str(path)]) == 2
     captured = capsys.readouterr()
     assert str(path) in captured.err
@@ -32,23 +32,23 @@ def test_doctor_reports_explicit_config_errors_before_checking_permissions(kind,
 
 def test_explicit_config_expands_home(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("BUTTERFALL_MAX_TURNS", raising=False)
-    (tmp_path / "butterfall-test.toml").write_text("max_turns = 29\n", encoding="utf-8")
-    assert config.load_config("~/butterfall-test.toml").max_turns == 29
+    monkeypatch.delenv("BUTTERFLY_MAX_TURNS", raising=False)
+    (tmp_path / "butterfly-test.toml").write_text("max_turns = 29\n", encoding="utf-8")
+    assert config.load_config("~/butterfly-test.toml").max_turns == 29
 
 
 @pytest.mark.parametrize(
     ("env_name", "bad_value", "expected"),
     [
-        ("BUTTERFALL_FPS", "four", "must be a number"),
-        ("BUTTERFALL_FPS", "", "must be a number"),
-        ("BUTTERFALL_FPS", "nan", "must be a finite number"),
-        ("BUTTERFALL_FPS", "inf", "must be a finite number"),
-        ("BUTTERFALL_MAX_TURNS", "abc", "must be an integer"),
-        ("BUTTERFALL_MAX_TURNS", "", "must be an integer"),
-        ("BUTTERFALL_MAX_TURNS", "3.5", "must be an integer"),
-        ("BUTTERFALL_POINTER_MAX_PRESSES", "notanint", "must be an integer"),
-        ("BUTTERFALL_POINTER_MAX_SECONDS", "soon", "must be a number"),
+        ("BUTTERFLY_FPS", "four", "must be a number"),
+        ("BUTTERFLY_FPS", "", "must be a number"),
+        ("BUTTERFLY_FPS", "nan", "must be a finite number"),
+        ("BUTTERFLY_FPS", "inf", "must be a finite number"),
+        ("BUTTERFLY_MAX_TURNS", "abc", "must be an integer"),
+        ("BUTTERFLY_MAX_TURNS", "", "must be an integer"),
+        ("BUTTERFLY_MAX_TURNS", "3.5", "must be an integer"),
+        ("BUTTERFLY_POINTER_MAX_PRESSES", "notanint", "must be an integer"),
+        ("BUTTERFLY_POINTER_MAX_SECONDS", "soon", "must be a number"),
     ],
 )
 def test_invalid_numeric_env_raises_config_error(env_name, bad_value, expected, monkeypatch, tmp_path):
@@ -61,17 +61,17 @@ def test_invalid_numeric_env_raises_config_error(env_name, bad_value, expected, 
 @pytest.mark.parametrize("argv", [["doctor"], ["run", "--dry-run", "--text", "hi"], ["serve"]])
 def test_cli_exits_2_on_invalid_numeric_env(argv, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(config, "CONFIG_PATHS", [tmp_path / "absent.toml"])
-    monkeypatch.setenv("BUTTERFALL_FPS", "four")
+    monkeypatch.setenv("BUTTERFLY_FPS", "four")
     assert main(argv) == 2
     captured = capsys.readouterr()
-    assert "error: BUTTERFALL_FPS must be a number" in captured.err
+    assert "error: BUTTERFLY_FPS must be a number" in captured.err
     assert captured.out == ""
 
 
 def test_valid_numeric_env_overrides_load(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "CONFIG_PATHS", [tmp_path / "absent.toml"])
-    monkeypatch.setenv("BUTTERFALL_FPS", "4.5")
-    monkeypatch.setenv("BUTTERFALL_MAX_TURNS", "12")
+    monkeypatch.setenv("BUTTERFLY_FPS", "4.5")
+    monkeypatch.setenv("BUTTERFLY_MAX_TURNS", "12")
     cfg = config.load_config()
     assert cfg.fps == 4.5
     assert cfg.max_turns == 12
@@ -80,9 +80,9 @@ def test_valid_numeric_env_overrides_load(monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     ("env", "value"),
     [
-        ("BUTTERFALL_MAX_TURNS", "abc"),
-        ("BUTTERFALL_FPS", "fast"),
-        ("BUTTERFALL_DISPLAY", "main"),
+        ("BUTTERFLY_MAX_TURNS", "abc"),
+        ("BUTTERFLY_FPS", "fast"),
+        ("BUTTERFLY_DISPLAY", "main"),
     ],
 )
 def test_invalid_env_var_raises_config_error(env, value, monkeypatch, tmp_path):
@@ -94,14 +94,14 @@ def test_invalid_env_var_raises_config_error(env, value, monkeypatch, tmp_path):
 
 def test_cli_reports_invalid_env_var_cleanly(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(config, "CONFIG_PATHS", [tmp_path / "absent.toml"])
-    monkeypatch.setenv("BUTTERFALL_MAX_TURNS", "abc")
+    monkeypatch.setenv("BUTTERFLY_MAX_TURNS", "abc")
 
     assert main(["doctor"]) == 2
     captured = capsys.readouterr()
-    assert "BUTTERFALL_MAX_TURNS" in captured.err
+    assert "BUTTERFLY_MAX_TURNS" in captured.err
     assert captured.out == ""
 
     assert main(["notes", "--json"]) == 2
     captured = capsys.readouterr()
     payload = json.loads(captured.out)
-    assert "BUTTERFALL_MAX_TURNS" in payload["error"]
+    assert "BUTTERFLY_MAX_TURNS" in payload["error"]

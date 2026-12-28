@@ -16,7 +16,7 @@ import threading
 import time
 from pathlib import Path
 
-from butterfall.safety import gate as g
+from butterfly.safety import gate as g
 
 DATA = json.loads(
     (Path(__file__).resolve().parents[1] / "clients/brain/gate/tests/fixtures/backtracking.json").read_text(

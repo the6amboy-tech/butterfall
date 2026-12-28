@@ -11,13 +11,13 @@ from unittest.mock import AsyncMock
 import pytest
 from PIL import Image
 
-from butterfall.config import Config
-from butterfall.live import DEFAULT_LIVE, FALLBACKS, TOOLS, fallbacks, make_backend
-from butterfall.live import interactions as ia
-from butterfall.live.fake import FakeLiveBackend
-from butterfall.providers.base import ProviderError
-from butterfall.server.session import Session
-from butterfall.types import Frame
+from butterfly.config import Config
+from butterfly.live import DEFAULT_LIVE, FALLBACKS, TOOLS, fallbacks, make_backend
+from butterfly.live import interactions as ia
+from butterfly.live.fake import FakeLiveBackend
+from butterfly.providers.base import ProviderError
+from butterfly.server.session import Session
+from butterfly.types import Frame
 
 KEY = "synthetic-gemini-key-123"
 
@@ -265,7 +265,7 @@ def test_tool_results_and_text_turns():
             await b.connect("", TOOLS)
             await b.send_tool_result("c1", "act", {"ok": True, "done": ["click 1 2 (ok)"]})
             await b.send_tool_result("c2", "act", {"ok": False, "error": "denied: risk"})
-            await b.send_text("[Butterfall note] task ended")
+            await b.send_text("[Butterfly note] task ended")
             await b.close()
         ok, bad = [e for e in duplex_sock.sent if e["event_type"] == "function_result"]
         assert ok == {
@@ -278,7 +278,7 @@ def test_tool_results_and_text_turns():
         # The duplex model takes no text turns; gemini-live-1 does.
         assert "input" not in duplex_sock.kinds() and duplex.dropped_text == 1
         assert [e for e in live1_sock.sent if e["event_type"] == "input"][0]["content"][0]["text"].startswith(
-            "[Butterfall"
+            "[Butterfly"
         )
 
     asyncio.run(run())
@@ -422,9 +422,9 @@ def _duplex_agent(model="gemini-live-duplex-1"):
     from contextlib import contextmanager
     from types import SimpleNamespace
 
-    from butterfall.capture.ring import FrameRing
-    from butterfall.clock import SessionClock
-    from butterfall.live.agent import LiveAgent
+    from butterfly.capture.ring import FrameRing
+    from butterfly.clock import SessionClock
+    from butterfly.live.agent import LiveAgent
 
     sock = FakeSocket()
     b, _ = backend(sock, model=model)

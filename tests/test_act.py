@@ -2,16 +2,16 @@ import asyncio
 
 import pytest
 
-from butterfall.act.events import HeldState, plan_events, release_all
-from butterfall.act.executor import Executor
-from butterfall.act.interrupt import ESC_KEYCODE, UserInputMonitor
-from butterfall.act.keys import KEY_CODES, MODIFIER_FLAGS, parse_combo
-from butterfall.act.mapping import Mapping
-from butterfall.act.quartz import DryRunBackend
-from butterfall.clock import SessionClock
-from butterfall.commands import parse_line
-from butterfall.safety.killswitch import KillSwitch
-from butterfall.types import DisplayGeometry, Frame
+from butterfly.act.events import HeldState, plan_events, release_all
+from butterfly.act.executor import Executor
+from butterfly.act.interrupt import ESC_KEYCODE, UserInputMonitor
+from butterfly.act.keys import KEY_CODES, MODIFIER_FLAGS, parse_combo
+from butterfly.act.mapping import Mapping
+from butterfly.act.quartz import DryRunBackend
+from butterfly.clock import SessionClock
+from butterfly.commands import parse_line
+from butterfly.safety.killswitch import KillSwitch
+from butterfly.types import DisplayGeometry, Frame
 from brain_host import as_brain_host
 
 
@@ -42,7 +42,7 @@ def test_failed_chord_releases_only_posted_keys():
 
 def test_layout_key_up_uses_original_code():
     from types import SimpleNamespace
-    from butterfall.act.quartz import QuartzBackend
+    from butterfly.act.quartz import QuartzBackend
 
     backend = QuartzBackend.__new__(QuartzBackend)
     backend.source = None
@@ -60,7 +60,7 @@ def test_layout_key_up_uses_original_code():
 
 
 def test_parse_combo_plus_and_safety():
-    from butterfall.safety.gate import SafetyGate
+    from butterfly.safety.gate import SafetyGate
 
     assert parse_combo("+") is None
     assert parse_combo("plus") == ["+"]
@@ -75,7 +75,7 @@ def test_layout_shifted_and_option_punctuation():
     """Italian ISO layout stub: no real keyboard, nothing is posted."""
     from types import SimpleNamespace
 
-    from butterfall.act.quartz import QuartzBackend
+    from butterfly.act.quartz import QuartzBackend
 
     shift = MODIFIER_FLAGS["shift"]
     option = MODIFIER_FLAGS["option"]

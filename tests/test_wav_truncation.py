@@ -3,7 +3,7 @@ import wave
 
 import pytest
 
-from butterfall.audio.sources import read_wav
+from butterfly.audio.sources import read_wav
 
 
 def write_pcm(path, channels, pcm):

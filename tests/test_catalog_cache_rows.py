@@ -5,8 +5,8 @@ import json
 import httpx
 import pytest
 
-from butterfall import catalog
-from butterfall.config import Config
+from butterfly import catalog
+from butterfly.config import Config
 
 MODEL = {"id": "saved", "name": "Saved", "vision": True, "tools": True, "context": 4096}
 

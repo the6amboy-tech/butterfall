@@ -1,8 +1,8 @@
-"""`butterfall doctor` reports Butterfall.app's own permissions, not only the terminal's.
+"""`butterfly doctor` reports Butterfly.app's own permissions, not only the terminal's.
 
-X, 16 Dec: an AI agent installed Butterfall and then it "does not take input".
-The agent ran `butterfall doctor` in its terminal, which checked the terminal's
-permissions and said to turn on the terminal. Butterfall.app had none. The app
+X, 16 Dec: an AI agent installed Butterfly and then it "does not take input".
+The agent ran `butterfly doctor` in its terminal, which checked the terminal's
+permissions and said to turn on the terminal. Butterfly.app had none. The app
 now records its own grants (readiness.json) and doctor words the fixes for it.
 """
 
@@ -13,8 +13,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall import app_status, cli
-from butterfall.config import Config
+from butterfly import app_status, cli
+from butterfly.config import Config
 
 NOW = 1_800_000_000.0  # 2027-01-15
 
@@ -23,7 +23,7 @@ def status(**over):
     base = {
         "version": 1,
         "checked_at": "2027-01-15T07:57:00Z",
-        "app_path": "/Applications/Butterfall.app",
+        "app_path": "/Applications/Butterfly.app",
         "screen_recording": True,
         "accessibility": True,
         "microphone": "allowed",
@@ -45,28 +45,28 @@ def write(home, data):
 def test_all_allowed_reports_ok_and_no_fix(tmp_path):
     lines, fixes = app_status.report(status(), None, now=NOW)
     assert fixes == []
-    assert "recorded by the app 3 min ago, /Applications/Butterfall.app" in lines[0]
+    assert "recorded by the app 3 min ago, /Applications/Butterfly.app" in lines[0]
     assert any(line.split() == ["Screen", "Recording", "ok"] for line in lines)
     assert any("Talk shortcut" in line and line.endswith("ok") for line in lines)
 
 
-def test_missing_grants_name_butterfall_not_the_terminal():
+def test_missing_grants_name_butterfly_not_the_terminal():
     s = status(screen_recording=False, accessibility=False, microphone="denied")
     lines, fixes = app_status.report(s, None, now=NOW)
     text = "\n".join(fixes)
     assert len(fixes) == 3
-    assert "Screen Recording is off for Butterfall" in text
-    assert "Accessibility is off for Butterfall" in text and "System & App Protection Override" in text
-    assert "the microphone is off for Butterfall" in text
-    assert text.count("turn on Butterfall (not this terminal)") == 2
+    assert "Screen Recording is off for Butterfly" in text
+    assert "Accessibility is off for Butterfly" in text and "System & App Protection Override" in text
+    assert "the microphone is off for Butterfly" in text
+    assert text.count("turn on Butterfly (not this terminal)") == 2
     assert "MISSING" in "\n".join(lines) and "DENIED" in "\n".join(lines)
 
 
 def test_talk_shortcut_problem_is_a_fix():
     _, fixes = app_status.report(status(talk_shortcut_problem="⌥Space is already used by another app."), None, now=NOW)
     assert fixes == [
-        "Butterfall.app's talk shortcut does not work: ⌥Space is already used by another app. "
-        "Pick another in Butterfall > Settings > Shortcuts."
+        "Butterfly.app's talk shortcut does not work: ⌥Space is already used by another app. "
+        "Pick another in Butterfly > Settings > Shortcuts."
     ]
 
 
@@ -78,15 +78,15 @@ def test_mic_not_asked_is_not_a_problem():
 
 def test_installed_app_without_a_check_says_to_open_it_once(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        app_status, "APP_PLACES", (tmp_path / "nowhere/Butterfall.app", Path("Applications/Butterfall.app"))
+        app_status, "APP_PLACES", (tmp_path / "nowhere/Butterfly.app", Path("Applications/Butterfly.app"))
     )
     assert app_status.installed_app(tmp_path) is None
-    app = tmp_path / "Applications" / "Butterfall.app"
+    app = tmp_path / "Applications" / "Butterfly.app"
     app.mkdir(parents=True)
     assert app_status.installed_app(tmp_path) == app
     lines, fixes = app_status.report(None, app, now=NOW)
     assert "no check recorded yet" in lines[0]
-    assert "open -a Butterfall" in fixes[0] and "belong to this terminal, not to Butterfall.app" in fixes[0]
+    assert "open -a Butterfly" in fixes[0] and "belong to this terminal, not to Butterfly.app" in fixes[0]
 
 
 def test_no_app_and_no_check_is_cli_only():
@@ -125,7 +125,7 @@ def test_doctor_fixes_leave_the_terminal_out_when_the_app_is_installed(monkeypat
 
 
 def run_doctor(monkeypatch, capsys, tmp_path, app_status_data, perms):
-    """`butterfall doctor` with a stubbed host: the app's status file in tmp_path,
+    """`butterfly doctor` with a stubbed host: the app's status file in tmp_path,
     the terminal's permissions `perms`, keys for the default model."""
     monkeypatch.setenv("OPENROUTER_API_KEY", "x")
     monkeypatch.setenv("OPENAI_API_KEY", "x")
@@ -141,7 +141,7 @@ def run_doctor(monkeypatch, capsys, tmp_path, app_status_data, perms):
     monkeypatch.setattr(cli, "agent_accounts_check", lambda: [])
     for check in ("pointer_check", "voice_check", "chatgpt_plan_check"):
         monkeypatch.setattr(cli, check, lambda cfg: ("ok", None))
-    from butterfall.capture import displays
+    from butterfly.capture import displays
 
     monkeypatch.setattr(displays, "list_displays", lambda: [])
     monkeypatch.setattr(displays, "cursor_position", lambda: (0, 0))
@@ -149,39 +149,39 @@ def run_doctor(monkeypatch, capsys, tmp_path, app_status_data, perms):
     return capsys.readouterr().out
 
 
-@pytest.mark.skipif(sys.platform != "darwin", reason="Butterfall.app is macOS only")
+@pytest.mark.skipif(sys.platform != "darwin", reason="Butterfly.app is macOS only")
 def test_doctor_prints_the_app_section_and_demotes_terminal_rows(monkeypatch, capsys, tmp_path):
     out = run_doctor(
         monkeypatch, capsys, tmp_path, status(accessibility=False), [("Screen Recording", "MISSING", "capture")]
     )
     # Doctor wraps to the terminal width, and the public CLI name is longer.
     flat = " ".join(out.split())
-    assert "Permissions of Ghostty, the app that runs this terminal (only for butterfall run here):" in flat
-    assert "Butterfall.app's own permissions (recorded by the app" in flat
+    assert "Permissions of Ghostty, the app that runs this terminal (only for butterfly run here):" in flat
+    assert "Butterfly.app's own permissions (recorded by the app" in flat
     fixes = flat.split("To fix (")[1]
-    assert "Accessibility is off for Butterfall" in fixes
+    assert "Accessibility is off for Butterfly" in fixes
     assert "turn on Ghostty" not in fixes
-    assert "Note (only for butterfall run in this terminal, Butterfall.app does not need it)" in flat
+    assert "Note (only for butterfly run in this terminal, Butterfly.app does not need it)" in flat
 
 
-@pytest.mark.skipif(sys.platform != "darwin", reason="Butterfall.app is macOS only")
+@pytest.mark.skipif(sys.platform != "darwin", reason="Butterfly.app is macOS only")
 def test_app_ready_but_terminal_not_points_to_the_app_not_the_cli_run(monkeypatch, capsys, tmp_path):
     """Review of 971b8853: with the app ready and the terminal lacking grants, doctor said
-    "All good. Try ... butterfall run", which fails in that terminal and sends people back to granting it."""
+    "All good. Try ... butterfly run", which fails in that terminal and sends people back to granting it."""
     out = run_doctor(monkeypatch, capsys, tmp_path, status(), [("Screen Recording", "MISSING", "capture")])
     assert "To fix (" not in out
-    assert "All good. Try a request in Butterfall.app" in out
-    assert "butterfall run --text" not in out.split("All good.")[1]
+    assert "All good. Try a request in Butterfly.app" in out
+    assert "butterfly run --text" not in out.split("All good.")[1]
 
 
-@pytest.mark.skipif(sys.platform != "darwin", reason="Butterfall.app is macOS only")
+@pytest.mark.skipif(sys.platform != "darwin", reason="Butterfly.app is macOS only")
 def test_app_and_terminal_ready_offer_both(monkeypatch, capsys, tmp_path):
     out = run_doctor(monkeypatch, capsys, tmp_path, status(), [("Screen Recording", "ok", "capture")])
     line = out.split("All good.")[1]
-    assert "Try a request in Butterfall.app" in line and "From this terminal: butterfall run --text" in line
+    assert "Try a request in Butterfly.app" in line and "From this terminal: butterfly run --text" in line
 
 
 def test_all_good_line():
-    assert cli.all_good_line(False, True).startswith("All good. Try a safe dry run: butterfall run")
-    assert "butterfall run" not in cli.all_good_line(True, False)
+    assert cli.all_good_line(False, True).startswith("All good. Try a safe dry run: butterfly run")
+    assert "butterfly run" not in cli.all_good_line(True, False)
     assert cli.all_good_line(True, True).endswith(cli.CLI_TRY)

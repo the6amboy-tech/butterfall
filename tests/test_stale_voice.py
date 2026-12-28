@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from butterfall.audio import VoicePipeline
+from butterfly.audio import VoicePipeline
 
 RATE = 16_000
 SPEECH = b"\x40\x1f" * (RATE * 90 // 1000)

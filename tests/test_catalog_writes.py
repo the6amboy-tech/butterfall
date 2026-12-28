@@ -7,9 +7,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from butterfall import catalog
-from butterfall.cli import main
-from butterfall.config import Config
+from butterfly import catalog
+from butterfly.cli import main
+from butterfly.config import Config
 
 
 def refresh(cfg, model):
@@ -88,7 +88,7 @@ def test_models_cli_can_list_models_without_a_writable_cache(tmp_path, monkeypat
     (tmp_path / "catalog").write_text("occupied")
     config = tmp_path / "config.toml"
     config.write_text("")
-    monkeypatch.setenv("BUTTERFALL_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("BUTTERFLY_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(catalog, "fetch", lambda url, transport: {"data": [{"id": "available"}]})
     assert main(["models", "--config", str(config), "--provider", vendor, "--json"]) == 0
     result = json.loads(capsys.readouterr().out)

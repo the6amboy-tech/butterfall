@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall.capture.ring import FrameRing
-from butterfall.clock import SessionClock
-from butterfall.live.agent import ACT_LINE_LIMIT, TOOLS, LiveAgent
-from butterfall.live.base import LiveEvent
-from butterfall.live.fake import FakeLiveBackend
+from butterfly.capture.ring import FrameRing
+from butterfly.clock import SessionClock
+from butterfly.live.agent import ACT_LINE_LIMIT, TOOLS, LiveAgent
+from butterfly.live.base import LiveEvent
+from butterfly.live.fake import FakeLiveBackend
 
 
 def recording_agent():

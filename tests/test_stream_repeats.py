@@ -6,10 +6,10 @@ import asyncio
 
 import pytest
 
-from butterfall.brain.stream_guard import StreamGuard
-from butterfall.live.base import LiveEvent
-from butterfall.providers.base import Delta
-from butterfall.providers.fake import FakeProvider, unreliable
+from butterfly.brain.stream_guard import StreamGuard
+from butterfly.live.base import LiveEvent
+from butterfly.providers.base import Delta
+from butterfly.providers.fake import FakeProvider, unreliable
 from test_brain import _clicks, _live
 
 PLAN = 'click 100 200\ntype "cats"\nclick 300 400\npress return\ndone "searched"\n'
@@ -139,7 +139,7 @@ def test_lines_after_a_lost_chunk_never_run():
 
 
 def test_a_live_tool_call_delivered_again_runs_once():
-    from butterfall.live.agent import LiveAgent
+    from butterfly.live.agent import LiveAgent
 
     ran, replies = [], []
 
@@ -198,7 +198,7 @@ def _codex(turn):
 def _call(rid, call, lines):
     from test_chatgpt_provider import note
 
-    return {"id": rid, **note("item/tool/call", callId=call, tool="butterfall_commands", arguments={"lines": lines})}
+    return {"id": rid, **note("item/tool/call", callId=call, tool="butterfly_commands", arguments={"lines": lines})}
 
 
 def test_a_codex_tool_call_delivered_again_runs_once():

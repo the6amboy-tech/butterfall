@@ -8,9 +8,9 @@ the model id to the pixels the client receives.
 
 import pytest
 
-from butterfall.commands import NORM1000, PIXELS, Command, coordinate_space, parse_all
-from butterfall.config import Config
-from butterfall.providers import get_provider
+from butterfly.commands import NORM1000, PIXELS, Command, coordinate_space, parse_all
+from butterfly.config import Config
+from butterfly.providers import get_provider
 
 W, H = 1920, 1080
 

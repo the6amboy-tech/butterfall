@@ -14,18 +14,18 @@ import pytest
 from test_server import HEADER, client, send, until
 from test_voice_local import CONNECT_FAILS, FakeWhisper, offline  # noqa: F401  (fixture)
 
-from butterfall.audio import stt as stt_mod
-from butterfall.audio.local_speech import NO_RUNTIME, LocalSpeechError
-from butterfall.config import Config
-from butterfall.server import session as session_mod
-from butterfall.server.session import OVERLAY_CHARS, Session
+from butterfly.audio import stt as stt_mod
+from butterfly.audio.local_speech import NO_RUNTIME, LocalSpeechError
+from butterfly.config import Config
+from butterfly.server import session as session_mod
+from butterfly.server.session import OVERLAY_CHARS, Session
 
 VOICED = b"\x00\x10\x00\xf0" * 8000  # speech-like PCM16, not silence
-LIMIT = 40  # app/Sources/ButterfallCore/CompanionNotice.swift: limit
+LIMIT = 40  # app/Sources/ButterflyCore/CompanionNotice.swift: limit
 
 
 def test_overlay_limit_matches_the_app():
-    swift = open("app/Sources/ButterfallCore/CompanionNotice.swift").read()
+    swift = open("app/Sources/ButterflyCore/CompanionNotice.swift").read()
     assert f"public static let limit = {LIMIT}" in swift
     assert OVERLAY_CHARS == LIMIT
 
@@ -78,7 +78,7 @@ def _closed_port():
 
 def test_no_local_whisper_server_fits_and_logs_the_detail(offline, monkeypatch, capsys):  # noqa: F811
     port = _closed_port()
-    monkeypatch.setenv("BUTTERFALL_WHISPER_LOCAL_BASE_URL", f"http://127.0.0.1:{port}/v1")
+    monkeypatch.setenv("BUTTERFLY_WHISPER_LOCAL_BASE_URL", f"http://127.0.0.1:{port}/v1")
     err, last_error = _listen(Config(stt="whisper-local", provider="fake:scripted", decider="local"), monkeypatch)
     assert err == {"code": "audio", "message": "No local Whisper server. See Settings.", "speech_fallback": True}
     assert len(err["message"]) <= LIMIT
@@ -99,7 +99,7 @@ def test_no_local_whisper_server_fits_and_logs_the_detail(offline, monkeypatch, 
 )
 def test_local_whisper_failures_fit(offline, monkeypatch, fake, message):  # noqa: F811
     server = FakeWhisper(**fake)
-    monkeypatch.setenv("BUTTERFALL_WHISPER_LOCAL_BASE_URL", server.url)
+    monkeypatch.setenv("BUTTERFLY_WHISPER_LOCAL_BASE_URL", server.url)
     try:
         err, _ = _listen(Config(stt="whisper-local", provider="fake:scripted", decider="local"), monkeypatch)
     finally:

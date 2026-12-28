@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from butterfall.cli import main
-from butterfall.clock import ActionTiming
-from butterfall.telemetry import read_run
+from butterfly.cli import main
+from butterfly.clock import ActionTiming
+from butterfly.telemetry import read_run
 
 
 def log_lines(*events: dict) -> str:

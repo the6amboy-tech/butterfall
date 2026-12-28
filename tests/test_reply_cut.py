@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-from butterfall.providers import get_provider
-from butterfall.providers.fake import FakeProvider
+from butterfly.providers import get_provider
+from butterfly.providers.fake import FakeProvider
 from test_brain import _clicks, _live
 import test_providers
 from test_providers import cfg_with, collect, sse

@@ -13,9 +13,9 @@ from contextlib import asynccontextmanager
 
 import pytest
 
-from butterfall import server
-from butterfall.config import Config
-from butterfall.mcp import Bridge
+from butterfly import server
+from butterfly.config import Config
+from butterfly.mcp import Bridge
 
 
 async def ask(port, payload):
@@ -68,7 +68,7 @@ def test_bridge_reads_the_endpoint_or_falls_back(tmp_path):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only end to end")
 def test_windows_serve_and_bridge_end_to_end(monkeypatch, tmp_path):
-    import butterfall.mcp as mcp
+    import butterfly.mcp as mcp
 
     async def run():
         ready = asyncio.get_running_loop().create_future()

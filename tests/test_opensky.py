@@ -6,10 +6,10 @@ import os
 import pytest
 from brain_host import as_brain_host
 
-from butterfall import sky
-from butterfall.instant import InstantError
-from butterfall.server import sky_controls as controls
-from butterfall.server import sky_workflows as flows
+from butterfly import sky
+from butterfly.instant import InstantError
+from butterfly.server import sky_controls as controls
+from butterfly.server import sky_workflows as flows
 from test_server import client, send, until, ack
 
 
@@ -66,7 +66,7 @@ def test_reject(phrase):
 def test_opensky_chords():
     assert sky.shortcut("Press primary+a", None).keys == ("cmd", "a")
     assert sky.shortcut("Press the left arrow key.", None).keys == ("left",)
-    assert sky.shortcut("Hey Butterfall, can you open up the calendar app?", None).text == "Calendar"
+    assert sky.shortcut("Hey Butterfly, can you open up the calendar app?", None).text == "Calendar"
     assert sky.shortcut("Open my videos folder", None).text == "Movies"
     assert sky.shortcut("Bold the selection", "TextEdit").keys == ("cmd", "b")
     assert not sky.shortcut("Bold the selection", "Terminal")
@@ -234,7 +234,7 @@ def test_typed_workflow_draft_excludes_literals(tmp_path):
 def test_fast_typing_waits_for_editor_focus_and_refuses_an_app_change(changed):
     import time
     from types import SimpleNamespace
-    from butterfall.server.session import Session
+    from butterfly.server.session import Session
 
     async def run():
         s = SimpleNamespace(
@@ -275,8 +275,8 @@ def test_spoken_opensky_aliases_wait_for_the_cursor_and_leave_selection_alone(mo
     from test_hands_free_continuity import phrase
     from test_server import frame
 
-    monkeypatch.setattr("butterfall.server.session.voice_stays_local", lambda _: True)
-    monkeypatch.setattr("butterfall.server.session.early_enabled", lambda _: False)
+    monkeypatch.setattr("butterfly.server.session.voice_stays_local", lambda _: True)
+    monkeypatch.setattr("butterfly.server.session.early_enabled", lambda _: False)
 
     async def run():
         async with client(
@@ -339,15 +339,15 @@ def test_pc_preview(host, monkeypatch):
 
 
 def test_address_and_corrections():
-    assert sky.address("Hey, Butter Fall. Open Finder!") == (True, "Open Finder!")
-    assert sky.address("Hey Butterfall!") == (True, "")
-    assert sky.address("Hip Butterfall.") == (True, "")
-    assert not sky.address("Hip Butterfall, close Mail.")[0]
+    assert sky.address("Hey, Butter Fly. Open Finder!") == (True, "Open Finder!")
+    assert sky.address("Hey Butterfly!") == (True, "")
+    assert sky.address("Hip Butterfly.") == (True, "")
+    assert not sky.address("Hip Butterfly, close Mail.")[0]
     assert sky.correct_speech("Switch to Fender.") == "Switch to Finder"
     assert sky.app_request("Switch to Finder") == ("open", "Finder")
     assert sky.app_request("Quit Google Chrome.") == ("close", "Google Chrome")
     for line in (
-        "type hey butterfall",
+        "type hey butterfly",
         "send to Fender",
         "don't open Fender",
         "switch to Fender and reply",
@@ -368,10 +368,10 @@ def test_wake_and_standby():
             await speak("Go to sleep.")
             await speak("Open Calculator")
             assert s.standby and s.current is None
-            await speak("Hey Butterfall")
+            await speak("Hey Butterfly")
             await until(ws, "computer.label.updated", detail="I'm listening")
             assert not s.standby and s.current is None
-            await speak("Hey Butterfall, switch to Fender.")
+            await speak("Hey Butterfly, switch to Fender.")
             cmd = (await until(ws, "computer.commands"))["cmds"][0]
             assert cmd["line"] == 'open "Finder"'
             await ack(ws, cmd)
@@ -401,7 +401,7 @@ def test_targeted_close(name, key, approved):
 
 
 def test_trustedrouter_never_receives_an_unrelated_key(monkeypatch):
-    from butterfall.providers import ProviderError, get_provider
+    from butterfly.providers import ProviderError, get_provider
 
     monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "unrelated")
     monkeypatch.delenv("TRUSTEDROUTER_API_KEY", raising=False)

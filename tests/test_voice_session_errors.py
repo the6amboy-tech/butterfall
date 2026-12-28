@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 
-from butterfall.audio import local_speech, stt
-from butterfall.config import Config
-from butterfall.server.session import Session
+from butterfly.audio import local_speech, stt
+from butterfly.config import Config
+from butterfly.server.session import Session
 
 SPEECH = b"\x00\x10\x00\xf0" * 80
 
@@ -71,7 +71,7 @@ def test_on_device_failure_hides_model_details_but_keeps_setup_advice(session):
 
 def test_local_whisper_connection_error_does_not_show_the_address(session, monkeypatch):
     session.cfg.stt = "whisper-local"
-    monkeypatch.setenv("BUTTERFALL_WHISPER_LOCAL_BASE_URL", "http://127.0.0.1:8178/v1")
+    monkeypatch.setenv("BUTTERFLY_WHISPER_LOCAL_BASE_URL", "http://127.0.0.1:8178/v1")
 
     def offline(request):
         raise httpx.ConnectError("private address")

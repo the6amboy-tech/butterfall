@@ -6,7 +6,7 @@
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("butterfall-fixture is a Win32 app; it runs on Windows only");
+    eprintln!("butterfly-fixture is a Win32 app; it runs on Windows only");
     std::process::exit(2);
 }
 
@@ -110,7 +110,7 @@ mod app {
         // SAFETY: a plain Win32 window on this thread with its message loop.
         unsafe {
             let instance = GetModuleHandleW(None)?;
-            let class = w!("ButterfallFixture");
+            let class = w!("ButterflyFixture");
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(wndproc),
                 hInstance: instance.into(),
@@ -123,7 +123,7 @@ mod app {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 class,
-                w!("Butterfall Fixture"),
+                w!("Butterfly Fixture"),
                 WS_POPUP | WS_BORDER | WS_VISIBLE,
                 120,
                 120,
@@ -167,8 +167,8 @@ mod app {
             let _ = std::io::stdout().flush();
             let mut msg = MSG::default();
             // 0 is WM_QUIT and -1 an error: both end the loop (never spin on -1).
-            while butterfall_windows::hooks::pumped(GetMessageW(&mut msg, None, 0, 0).0)
-                == butterfall_windows::hooks::Pumped::Message
+            while butterfly_windows::hooks::pumped(GetMessageW(&mut msg, None, 0, 0).0)
+                == butterfly_windows::hooks::Pumped::Message
             {
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);

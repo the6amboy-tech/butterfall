@@ -1,22 +1,22 @@
 #!/bin/sh
-# Capture Butterfall UI screenshots into ../.scratch/ui/, each cropped to a
-# Butterfall-owned window (the demo stage or an app window), never the desktop.
+# Capture Butterfly UI screenshots into ../.scratch/ui/, each cropped to a
+# Butterfly-owned window (the demo stage or an app window), never the desktop.
 #
 #   scripts/ui-shots.sh [overlay|windows|all]
 #
-# Uses `butterfall-client overlay-demo` (own backdrop, no input injected) and
-# `ButterfallApp --shot NAME` (renders one window offscreen-safe and exits).
+# Uses `butterfly-client overlay-demo` (own backdrop, no input injected) and
+# `ButterflyApp --shot NAME` (renders one window offscreen-safe and exits).
 set -eu
 cd "$(dirname "$0")/.."
 OUT="../.scratch/ui"
 mkdir -p "$OUT"
-BUTTERFALL_CLIENT=".build/debug/butterfall-client"
-APP=".build/debug/ButterfallApp"
+BUTTERFLY_CLIENT=".build/debug/butterfly-client"
+APP=".build/debug/ButterflyApp"
 WHAT="${1:-all}"
 FRAME="$(mktemp -t ffframe)"
 
 shot_overlay() {  # state theme delay
-  "$BUTTERFALL_CLIENT" overlay-demo --state "$1" --theme "$2" --seconds "$(echo "$3 + 1.5" | bc)" --frame-file "$FRAME" >/dev/null 2>&1 &
+  "$BUTTERFLY_CLIENT" overlay-demo --state "$1" --theme "$2" --seconds "$(echo "$3 + 1.5" | bc)" --frame-file "$FRAME" >/dev/null 2>&1 &
   pid=$!
   sleep "$3"
   screencapture -x -R "$(cat "$FRAME")" "$OUT/overlay-$1-$2.png"
@@ -25,7 +25,7 @@ shot_overlay() {  # state theme delay
 }
 
 shot_sheet() {  # theme
-  "$BUTTERFALL_CLIENT" overlay-demo --sheet --theme "$1" --seconds 3.5 --frame-file "$FRAME" >/dev/null 2>&1 &
+  "$BUTTERFLY_CLIENT" overlay-demo --sheet --theme "$1" --seconds 3.5 --frame-file "$FRAME" >/dev/null 2>&1 &
   pid=$!
   sleep 2
   screencapture -x -o -l "$(cat "$FRAME")" "$OUT/buddy-states-$1.png"

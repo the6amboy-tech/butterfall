@@ -10,14 +10,14 @@ import pytest
 from brain_host import as_brain_host
 from ws_test_server import socket_dir, ws_connection
 
-from butterfall import instant, platforms
-from butterfall.brain.prompt import SYSTEM_PROMPT, GUIDE_PROMPT, system_prompt
-from butterfall.commands import parse_line
-from butterfall.config import Config
-from butterfall.safety.gate import SafetyGate
-from butterfall.server import Hub
-from butterfall.server.dispatch import WireGate
-from butterfall.server.session import PLATFORMS, Session
+from butterfly import instant, platforms
+from butterfly.brain.prompt import SYSTEM_PROMPT, GUIDE_PROMPT, system_prompt
+from butterfly.commands import parse_line
+from butterfly.config import Config
+from butterfly.safety.gate import SafetyGate
+from butterfly.server import Hub
+from butterfly.server.dispatch import WireGate
+from butterfly.server.session import PLATFORMS, Session
 from test_server import frame, send, until
 
 
@@ -128,7 +128,7 @@ def test_a_windows_session_plans_ctrl_end_to_end(monkeypatch):
         with socket_dir() as tmp:
             async with ws_connection(hub.websocket, tmp + "/ws") as ws:
                 await send(ws, "session.create", mode="dry-run", modes=["dry-run"], platform="windows")
-                await until(ws, "session.created", brain="butterfall/0.2")
+                await until(ws, "session.created", brain="butterfly/0.2")
                 await ws.send(frame())
                 await send(ws, "media.frame.meta", seq=17, display=1)
                 s = next(iter(hub.sessions))

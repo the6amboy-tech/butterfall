@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use butterfall_client_core::privacy::{ProcessProbe, TargetBinding, WindowInfo};
+use butterfly_client_core::privacy::{ProcessProbe, TargetBinding, WindowInfo};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct X11Window {
@@ -287,10 +287,10 @@ mod tests {
 
     #[test]
     fn no_frame_is_sent_after_a_resize_right_after_tracking() {
-        use butterfall_client_core::fakes::{self, FakeCapture};
-        use butterfall_client_core::privacy::CaptureScope;
-        use butterfall_client_core::transport::{Transport, mem_pair};
-        use butterfall_client_core::{Client, ClientConfig};
+        use butterfly_client_core::fakes::{self, FakeCapture};
+        use butterfly_client_core::privacy::CaptureScope;
+        use butterfly_client_core::transport::{Transport, mem_pair};
+        use butterfly_client_core::{Client, ClientConfig};
         use std::time::Duration;
 
         let target = TargetBinding {
@@ -312,9 +312,9 @@ mod tests {
         let grabs = capture.grabs.clone();
         backends.capture = Box::new(capture);
         let (client_end, mut brain) = mem_pair();
-        let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"butterfall/0.2"}}"#;
+        let created = r#"{"type":"session.created","id":"e","session":"s_1","ts":1.0,"data":{"session":"s_1","brain":"butterfly/0.2"}}"#;
         brain.send_text(created.into()).unwrap();
-        let mut cfg = ClientConfig::new("butterfall-linux");
+        let mut cfg = ClientConfig::new("butterfly-linux");
         cfg.scope = CaptureScope::Private {
             display: 1,
             binding: target,

@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from butterfall.brain import RunResult
-from butterfall.config import Config
-from butterfall.server.session import Session, failure_message
+from butterfly.brain import RunResult
+from butterfly.config import Config
+from butterfly.server.session import Session, failure_message
 
 
 def finish(result=None, raises=None, monkeypatch=None):

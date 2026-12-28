@@ -1,11 +1,11 @@
-# Butterfall
+# Butterfly
 
-Butterfall is an MIT-licensed voice and screen assistant for Mac, Windows and Linux. Windows and Linux clients are previews. Butterfall is not macOS only.
+Butterfly is an MIT-licensed voice and screen assistant for Mac, Windows and Linux. Windows and Linux clients are previews. Butterfly is not macOS only.
 
-Repository: https://github.com/the6amboy-tech/butterfall
-Downloads: https://github.com/the6amboy-tech/butterfall/releases/tag/v0.3.3
-Setup: https://github.com/the6amboy-tech/butterfall#build-and-run
-Validation: https://github.com/the6amboy-tech/butterfall/blob/main/VALIDATION.md
-Reference: https://github.com/the6amboy-tech/butterfall/blob/main/docs/reference.md
+Repository: https://github.com/the6amboy-tech/butterfly
+Downloads: https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.4
+Setup: https://github.com/the6amboy-tech/butterfly#build-and-run
+Validation: https://github.com/the6amboy-tech/butterfly/blob/main/VALIDATION.md
+Reference: https://github.com/the6amboy-tech/butterfly/blob/main/docs/reference.md
 
 The macOS app has the full companion UI. Continuous Live mode streams microphone audio and screen frames to a supported Gemini Live or OpenAI Realtime model. Live mode is a preview. The CLI --live flag enables real input; it does not start a continuous conversation. API credentials and native operating-system permissions are required for real use. Fixtures validate protocol behavior; they do not establish real-model accuracy or production latency. Required original copyright notices are retained in LICENSE.

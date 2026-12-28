@@ -4,15 +4,15 @@ import asyncio
 
 import pytest
 
-from butterfall.server.session import HEADER, VOICE_BACKLOG
+from butterfly.server.session import HEADER, VOICE_BACKLOG
 from test_early_stt import voiced
 from test_server import ack, client, frame, send, until
 
 
 @pytest.fixture
 def voice(monkeypatch):
-    monkeypatch.setattr("butterfall.server.session.voice_stays_local", lambda _: True)
-    monkeypatch.setattr("butterfall.server.session.early_enabled", lambda _: False)
+    monkeypatch.setattr("butterfly.server.session.voice_stays_local", lambda _: True)
+    monkeypatch.setattr("butterfly.server.session.early_enabled", lambda _: False)
     return client(capabilities=["audio.cancel"])
 
 

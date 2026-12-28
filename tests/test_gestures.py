@@ -6,8 +6,8 @@ reference makes every later small step look small too, so slow motion never
 reaches the target.
 """
 
-from butterfall.point.gestures import Gesture, Lane
-from butterfall.point.wire import Rect
+from butterfly.point.gestures import Gesture, Lane
+from butterfly.point.wire import Rect
 
 
 def test_small_moves_accumulate_instead_of_being_lost():

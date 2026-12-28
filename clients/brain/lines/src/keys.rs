@@ -1,8 +1,8 @@
 //! Key names: the canonical names the brain plans with, their aliases, and
 //! `cmd+shift+t` combos, and the macOS key codes and modifier flags
-//! `act.events` plans with. Port of `butterfall/act/keys.py`.
+//! `act.events` plans with. Port of `butterfly/act/keys.py`.
 
-use butterfall_pycompat::text::{len, lower, strip};
+use butterfly_pycompat::text::{len, lower, strip};
 
 /// Every canonical key name (the keys of `KEY_CODES` in keys.py).
 pub const KEY_NAMES: &[&str] = &[

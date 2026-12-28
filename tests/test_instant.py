@@ -13,12 +13,12 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from butterfall import instant
-from butterfall.commands import Command, Rejected, parse_line
-from butterfall.config import Config
-from butterfall.safety.gate import SafetyGate
-from butterfall.server import Hub
-from butterfall.server.session import HEADER
+from butterfly import instant
+from butterfly.commands import Command, Rejected, parse_line
+from butterfly.config import Config
+from butterfly.safety.gate import SafetyGate
+from butterfly.server import Hub
+from butterfly.server.session import HEADER
 from brain_host import as_brain_host
 from ws_test_server import APP_OWNER_TOKEN, owner_fields, socket_dir, ws_connection
 
@@ -306,7 +306,7 @@ class NoNetwork:
         monkeypatch.setattr(socket.socket, "connect", connect)
         monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
         monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
-        monkeypatch.setattr("butterfall.server.session.get_provider", no_model)
+        monkeypatch.setattr("butterfly.server.session.get_provider", no_model)
 
 
 @asynccontextmanager
@@ -555,7 +555,7 @@ def test_unmatched_text_still_goes_to_the_model(monkeypatch):
         built.append(args[0])
         return Planner()
 
-    monkeypatch.setattr("butterfall.server.session.get_provider", provider)
+    monkeypatch.setattr("butterfly.server.session.get_provider", provider)
     monkeypatch.setenv(
         "OPENAI_API_KEY", "test-key"
     )  # stand-in planner: no real key, but a task's start checks that one is set (missing_key)

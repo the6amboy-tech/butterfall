@@ -7,7 +7,7 @@
 # Ubuntu packages:
 #   sudo apt-get install -y xvfb at-spi2-core dbus dbus-x11 python3-gi gir1.2-gtk-3.0
 #
-# Set BUTTERFALL_PYTHON to a Python with the brain installed to also run the
+# Set BUTTERFLY_PYTHON to a Python with the brain installed to also run the
 # whole client against the brain with the scripted fake model.
 set -euo pipefail
 
@@ -21,8 +21,8 @@ if [ "$(uname -s)" != "Linux" ]; then
 fi
 
 # Re-run inside a private D-Bus session so nothing reaches the user's bus.
-if [ -z "${BUTTERFALL_E2E_INNER:-}" ]; then
-  exec env BUTTERFALL_E2E_INNER=1 dbus-run-session -- "$0" "$@"
+if [ -z "${BUTTERFLY_E2E_INNER:-}" ]; then
+  exec env BUTTERFLY_E2E_INNER=1 dbus-run-session -- "$0" "$@"
 fi
 
 mkdir -p "$ROOT/.scratch"
@@ -85,11 +85,11 @@ start_fixture() { # status name color x y
   exit 1
 }
 
-start_fixture "$SCRATCH/target.json" butterfall-fixture '#2050c0' 100 100
-start_fixture "$SCRATCH/other.json" butterfall-other '#e02020' 300 200
+start_fixture "$SCRATCH/target.json" butterfly-fixture '#2050c0' 100 100
+start_fixture "$SCRATCH/other.json" butterfly-other '#e02020' 300 200
 sleep 0.5
 
-export BUTTERFALL_LINUX_E2E=1
-export BUTTERFALL_FIXTURE_STATUS="$SCRATCH/target.json"
-export BUTTERFALL_OTHER_STATUS="$SCRATCH/other.json"
-cargo test --locked --manifest-path "$ROOT/clients/Cargo.toml" -p butterfall-linux --test xvfb_e2e -- --nocapture
+export BUTTERFLY_LINUX_E2E=1
+export BUTTERFLY_FIXTURE_STATUS="$SCRATCH/target.json"
+export BUTTERFLY_OTHER_STATUS="$SCRATCH/other.json"
+cargo test --locked --manifest-path "$ROOT/clients/Cargo.toml" -p butterfly-linux --test xvfb_e2e -- --nocapture

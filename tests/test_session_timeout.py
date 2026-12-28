@@ -2,8 +2,8 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from butterfall.config import Config
-from butterfall.server.session import Session
+from butterfly.config import Config
+from butterfly.server.session import Session
 
 
 def test_session_timeout_reports_a_stopped_task_with_a_timeout_reason():

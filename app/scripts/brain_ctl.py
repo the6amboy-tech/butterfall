@@ -4,7 +4,7 @@
     python3 app/scripts/brain_ctl.py tasks
     python3 app/scripts/brain_ctl.py run_task "type Jev in the search field and press Search"
 
-This is the same channel the MCP server uses (~/.butterfall/control-<port>.sock).
+This is the same channel the MCP server uses (~/.butterfly/control-<port>.sock).
 """
 
 import json
@@ -15,10 +15,10 @@ from pathlib import Path
 
 
 def call(op, **args):
-    port = int(os.getenv("BUTTERFALL_PORT", "8765"))
-    path = Path.home() / ".butterfall" / f"control-{port}.sock"
+    port = int(os.getenv("BUTTERFLY_PORT", "8765"))
+    path = Path.home() / ".butterfly" / f"control-{port}.sock"
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
-        s.settimeout(float(os.getenv("BUTTERFALL_CTL_TIMEOUT", "120")))
+        s.settimeout(float(os.getenv("BUTTERFLY_CTL_TIMEOUT", "120")))
         s.connect(str(path))
         s.sendall(json.dumps({"op": op, **args}).encode() + b"\n")
         buf = b""

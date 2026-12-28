@@ -1,12 +1,12 @@
-"""~/.butterfall holds the brain's control socket, so it must stay private (0700)."""
+"""~/.butterfly holds the brain's control socket, so it must stay private (0700)."""
 
 import ntpath
 import sys
 
 import pytest
 
-from butterfall.server import socket_path
-from butterfall.tasks import TaskStore
+from butterfly.server import socket_path
+from butterfly.tasks import TaskStore
 
 
 def mode(path):
@@ -21,29 +21,29 @@ def home(tmp_path, monkeypatch):
 
 
 def test_task_store_creates_a_private_data_dir(home):
-    TaskStore(home / ".butterfall" / "tasks.sqlite").close()
-    assert mode(home / ".butterfall") == 0o700
+    TaskStore(home / ".butterfly" / "tasks.sqlite").close()
+    assert mode(home / ".butterfly") == 0o700
 
 
 def test_cli_then_brain_works_on_a_fresh_home(home):
     # Check Windows home resolution even on POSIX runners.
     assert ntpath.expanduser("~") == str(home)
-    TaskStore(home / ".butterfall" / "tasks.sqlite").close()
+    TaskStore(home / ".butterfly" / "tasks.sqlite").close()
     endpoint = "control-8765.json" if sys.platform == "win32" else "control-8765.sock"
-    assert socket_path(8765) == home / ".butterfall" / endpoint
+    assert socket_path(8765) == home / ".butterfly" / endpoint
 
 
 def test_brain_tightens_a_dir_others_could_only_read(home):
-    (home / ".butterfall").mkdir(mode=0o755)
-    (home / ".butterfall").chmod(0o755)
+    (home / ".butterfly").mkdir(mode=0o755)
+    (home / ".butterfly").chmod(0o755)
     socket_path(8765)
-    assert mode(home / ".butterfall") == 0o700
+    assert mode(home / ".butterfly") == 0o700
 
 
 @pytest.mark.parametrize("unsafe", [0o775, 0o777, 0o757])
 def test_brain_still_refuses_a_dir_others_could_write(home, unsafe):
-    (home / ".butterfall").mkdir()
-    (home / ".butterfall").chmod(unsafe)
+    (home / ".butterfly").mkdir()
+    (home / ".butterfly").chmod(unsafe)
     with pytest.raises(PermissionError):
         socket_path(8765)
-    assert mode(home / ".butterfall") == unsafe
+    assert mode(home / ".butterfly") == unsafe
