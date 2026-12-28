@@ -16,15 +16,15 @@ Butterfly is an open-source alternative to OpenAI Skydive for Mac, Windows and L
 
 ## Download Butterfly
 
-[Release notes](https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.7) · [SHA-256 checksums](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.7/SHA256SUMS) · [Source ZIP](https://github.com/the6amboy-tech/butterfly/archive/refs/tags/v0.3.7.zip)
+[Release notes](https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.8) · [SHA-256 checksums](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.8/SHA256SUMS) · [Source ZIP](https://github.com/the6amboy-tech/butterfly/archive/refs/tags/v0.3.8.zip)
 
-| Platform | Download 0.3.7 | What you get |
+| Platform | Download 0.3.8 | What you get |
 | --- | --- | --- |
-| macOS 14+ · Apple silicon | [Download DMG](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.7/Butterfly-macOS.dmg) | Menu bar app, local voice, visible Drive cursor and [OpenSky commands](docs/opensky.md) |
-| Windows · x64 | [Download MSI](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.7/Butterfly-windows-x64.msi) | Native Dry-run window and app-scoped Background mode in the CLI |
-| Linux · x86-64 | [Download AppImage](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.7/Butterfly-linux-x86_64.AppImage) | [Native command-line client](clients/README.md) preview |
+| macOS 14+ · Apple silicon | [Download DMG](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.8/Butterfly-macOS.dmg) | Menu bar app, local voice, visible Drive cursor and [OpenSky commands](docs/opensky.md) |
+| Windows · x64 | [Download MSI](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.8/Butterfly-windows-x64.msi) | Native Dry-run window and app-scoped Background mode in the CLI |
+| Linux · x86-64 | [Download AppImage](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.8/Butterfly-linux-x86_64.AppImage) | [Native command-line client](clients/README.md) preview |
 
-The Mac build is ad hoc signed and lacks Apple notarization. If macOS blocks it, follow the [source build guide](docs/mac-setup.md). Check the [release notes](docs/release-notes/v0.3.7.md) for known limits and the dependency advisory.
+The Mac build is ad hoc signed and lacks Apple notarization. If macOS blocks it, follow the [source build guide](docs/mac-setup.md). Check the [release notes](docs/release-notes/v0.3.8.md) for known limits and the dependency advisory.
 
 ### Preview a task on Windows
 
@@ -33,6 +33,10 @@ Open **Butterfly** from Start. Type a request or choose **Try an example**. To l
 ### Try hands-free voice on Mac
 
 Choose a local speech model in **Settings → Voice**, enable hands-free conversation and tap the talk shortcut. Say “Hey Butterfly,” then “Open Calculator.” While the cursor moves, say “Switch to Finder.” Press **Escape** to stop. Commands run in order. “Go to sleep” keeps the mic open locally until you say the greeting again.
+
+In **Drive** with the whole screen shared, select **Parakeet v3** and enable **Switch apps while I’m speaking in Drive** in Voice settings. Try “Open Calculator and then switch to Finder.” Butterfly can switch to Calculator, Finder, Preview or TextEdit once it hears the first complete instruction twice in successive local transcriptions. You only have to say it once. If you change the request, the first app may already be open. The remaining actions wait for the full phrase and may require you to repeat them.
+
+**Shorter pauses for quick commands** uses a 0.4-second pause for short, fluent speech. Turn it off if Butterfly cuts you off. Longer tasks can take time to plan. You can keep talking while it works. Up to three follow-ups can wait, and actions that depend on the exact mouse or keyboard focus may need to be repeated when the pointer is free.
 
 ## What it does
 

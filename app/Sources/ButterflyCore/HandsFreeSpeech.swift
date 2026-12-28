@@ -8,6 +8,7 @@ public struct HandsFreeSpeech {
     private var utterance = Data()
     private var voiced = 0
     private var quiet = 0
+    private var hadPause = false
     private var noiseFloor = 0.0
     private var peak = 0.0
     private var steadyFrames = 0
@@ -15,10 +16,11 @@ public struct HandsFreeSpeech {
     private var steadyHigh = 0.0
     private let frameBytes = 1920 // 40 ms
     /// Once speech qualifies, the local recognizer can process the prefix
-    /// while we wait for the endpoint. Only a completed phrase may act.
+    /// while we wait for the endpoint. The brain may act on a stable app switch.
     public var qualifiedPrefix: Data? { voiced >= 6 ? utterance : nil }
-    public init() {}
-    public mutating func reset() { self = Self() }
+    private let quickPhrases: Bool
+    public init(quickPhrases: Bool = false) { self.quickPhrases = quickPhrases }
+    public mutating func reset() { self = Self(quickPhrases: quickPhrases) }
 
     public mutating func push(_ pcm: Data) -> [Data] {
         pending.append(pcm)
@@ -46,6 +48,7 @@ public struct HandsFreeSpeech {
             }
             utterance.append(frame)
             if speech { peak = max(peak, level) }
+            if speech && quiet >= 6 { hadPause = true }
             if speech { voiced += 1; quiet = 0 } else { quiet += 1 }
             // Match the brain's noise-escape rule: steady room noise well
             // below the voice must not hold a phrase open for the 20 s cap.
@@ -61,12 +64,16 @@ public struct HandsFreeSpeech {
             }
             let noiseEscape = steadyFrames >= 19 // 760 ms, at least 10 dB below speech
             if noiseEscape { noiseFloor = max(noiseFloor, steadyHigh) }
-            // 640 ms to finish a phrase, at least 240 ms of speech, 20 s cap.
-            if quiet >= 16 || noiseEscape || utterance.count >= frameBytes * 500 {
+            // On short commands the local decoder can already be working
+            // during the pause. Keep the longer gap for dictation or a
+            // speaker who paused mid-phrase. The final transcript still covers the entire phrase.
+            let endFrames = quickPhrases && utterance.count <= frameBytes * 110 && !hadPause ? 10 : 16
+            if quiet >= endFrames || noiseEscape || utterance.count >= frameBytes * 500 {
                 if voiced >= 6 { ready.append(utterance) }
                 utterance = Data()
                 voiced = 0
                 quiet = 0
+                hadPause = false
                 peak = 0
                 steadyFrames = 0
                 steadyLow = 0

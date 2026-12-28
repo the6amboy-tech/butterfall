@@ -5,6 +5,7 @@ public enum EventType {
     // client -> brain
     public static let sessionCreate = "session.create"
     public static let inputTextAppend = "input.text.append"
+    public static let inputAudioBegin = "input.audio.begin"
     public static let inputAudioCancel = "input.audio.cancel"
     public static let inputAudioEnd = "input.audio.end"
     public static let commandResults = "computer.command.results"
@@ -492,6 +493,7 @@ public struct SessionCreated: Codable, Equatable, Sendable {
     /// The brain's speech-to-text runs on this Mac (whisper-local). Absent from older brains.
     public var voice_local: Bool?
     public var audio_cancel: Bool? = nil
+    public var audio_clauses: Bool? = nil
     /// The brain's half of the owner proof (BrainLaunch.ownerProof), only
     /// to the app that started it. Absent from any other brain.
     public var owner_proof: String? = nil
@@ -713,7 +715,7 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum Butterfly {
-    public static let version = "0.3.7"
+    public static let version = "0.3.8"
     public static let clientName = "Butterfly.app/0.3"
     /// Value put in kCGEventSourceUserData on every event Butterfly posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.

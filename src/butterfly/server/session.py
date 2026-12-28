@@ -42,7 +42,7 @@ from ..tasks.routines import Recording
 from ..elements import ElementStore
 from ..types import Frame
 from .dispatch import DryRunOnly, MissingKey, SessionBrain, WireGate, WireSink, scripted
-from . import calculator, routines, sky_controls, sky_workflows
+from . import calculator, clauses, routines, sky_controls, sky_workflows
 
 HEADER = struct.Struct(">BdI")
 OVERLAY_CHARS = 40  # the app's overlay label (CompanionNotice.limit)
@@ -318,12 +318,13 @@ class Session:
         self.followups = deque()
         self.voice_turn = None
         self.voice_epoch = 0
+        self.switch = None
         self.standby = False
         self.sky_numbers = None
         self.sky_lesson = None
         # Transcribes push to talk in the pause before the keys are released
         # (audio/early.py); one per recording, handed to listen() at the end.
-        # It only transcribes: nothing is planned or run before the release.
+        # Separate opt-in clause handling can start a verified app switch.
         self.early = None
         self.warming = None  # the chosen provider getting ready (warm_provider)
         self.display = 0
@@ -515,6 +516,7 @@ class Session:
             # Speech-to-text runs on this Mac (whisper-local): the app says
             # "your voice stays on this Mac" only when its brain reports this.
             voice_local=voice_stays_local(self.cfg),
+            **({"audio_clauses": True} if "audio.clauses" in self.capabilities else {}),
             **({"audio_cancel": True} if "audio.cancel" in self.capabilities else {}),
             **({"routines": True} if "routines" in self.capabilities else {}),
             **({"owner_proof": self.owner_proof} if self.owner_proof else {}),
@@ -560,6 +562,8 @@ class Session:
                 return
             self.audio.extend(payload)
             self.feed_early(payload)
+            if self.switch:
+                self.switch.feed(self)
             return
         if kind != 1 or (self.ring.newest() and seq <= self.ring.seq):
             raise ValueError("invalid frame kind or sequence")
@@ -617,8 +621,15 @@ class Session:
     def guard_tripped(self):
         return self.frame_guard is not None and bool(self.frame_guard.tripped)
 
+    def finish_switch(self):
+        switch, self.switch = self.switch, None
+        if switch:
+            switch.cancel()
+            return switch.launched
+
     def drop_audio(self):
         """Discard the push to talk recording so far, and its early transcription."""
+        self.finish_switch()
         self.audio.clear()
         if self.early is not None:
             self.early.cancel()
@@ -675,8 +686,8 @@ class Session:
         # Keep the recognizer free to hear "stop" and "instead" during a task.
         # Only one decoder consumes completed phrases, in microphone order.
         while self.voice_clips:
-            pcm, early, pointer, created, epoch = self.voice_clips.popleft()
-            await self.listen(pcm, early, voice=(pointer, created, epoch))
+            pcm, early, pointer, created, epoch, first = self.voice_clips.popleft()
+            await self.listen(pcm, early, voice=(pointer, created, epoch), first=first)
 
     async def queue_followup(self, text, created):
         if (
@@ -745,7 +756,7 @@ class Session:
             self.clear_voice_queue()
             await self.audio_error("Follow-up could not start.", error_text(exc))
 
-    async def listen(self, pcm, early=None, transcript: str | None = None, *, voice=None):
+    async def listen(self, pcm, early=None, transcript: str | None = None, *, voice=None, first=None):
         try:
             original = self.current
             failure = None
@@ -802,6 +813,13 @@ class Session:
                 return
             if resolve_platform(self.platform) == "macos":
                 text = sky.correct_speech(text)
+            if first:
+                text = clauses.remainder(text, first, self.capabilities)
+                if not text or self.mode != "drive" or self.target_app or self.capture_mode != "screen":
+                    await self.emit(
+                        "error", code="audio_busy", message="First switch started. Please repeat the remaining request."
+                    )
+                    return
             # Only an explicit voice correction may preempt a user task.
             # Never redirect a different task, a pending confirmation, Live,
             # or another client's work. Stop drains the old job and sends
@@ -866,7 +884,9 @@ class Session:
                 f"{exc.limit_s:.0f} s at a time. Nothing was sent. Say it in shorter parts, or type it.",
             )
         except LocalSpeechError as exc:
-            await self.audio_error(_fit(str(exc), "Speech model not ready. See Settings."), exc.detail, fallback=True)
+            await self.audio_error(
+                _fit(str(exc), "Speech model not ready. See Settings."), exc.detail, fallback=first is None
+            )
         except MissingKey as exc:
             # Speech was recognized; the model has no key. Same code and words
             # as a typed request, so the app can send the user to Settings.
@@ -876,7 +896,7 @@ class Session:
             await self.audio_error(
                 failure or _transcription_error(self.cfg.stt, exc),
                 f"{type(exc).__name__}: {exc}"[:300],
-                fallback=failure is None,  # only when transcription itself failed
+                fallback=failure is None and first is None,  # only when transcription itself failed
             )
 
     async def audio_error(self, short: str, detail: str, fallback: bool = False) -> None:
@@ -927,6 +947,11 @@ class Session:
                 # Readers wake on a push; this frame may only match now that
                 # its capture time is known (_settle, ring.shows_after).
                 self.ring.notify()
+            case "input.audio.begin":
+                if d or self.audio or self.audio_overflow or self.switch:
+                    raise ValueError("invalid phrase start")
+                if clauses.eligible(self):
+                    self.switch = clauses.Switch(self.voice_epoch)
             case "input.audio.cancel":
                 self.standby = False
                 # Discard a partial phrase without submitting it or cancelling
@@ -938,6 +963,15 @@ class Session:
                     self.voice_worker.cancel()
                     await asyncio.gather(self.voice_worker, return_exceptions=True)
             case "input.audio.end":
+                if self.switch and self.switch.epoch != self.voice_epoch:
+                    # A failed opening, takeover or approval invalidates the
+                    # rest of this recording, even before its endpoint arrives.
+                    self.drop_audio()
+                    return
+                first = self.finish_switch()
+                if first and (d.get("hands_free") is not True or not voice_stays_local(self.cfg) or self.live):
+                    self.drop_audio()
+                    return
                 if self.audio_overflow:
                     self.audio_overflow = False
                     self.drop_audio()
@@ -963,7 +997,14 @@ class Session:
                         await self.emit("error", code="audio_busy", message="Speech queue full. Please repeat.")
                         return
                     self.voice_clips.append(
-                        (bytes(self.audio), self.early, _point(d.get("pointer")), self.clock.now(), self.voice_epoch)
+                        (
+                            bytes(self.audio),
+                            self.early,
+                            _point(d.get("pointer")),
+                            self.clock.now(),
+                            self.voice_epoch,
+                            first,
+                        )
                     )
                     self.early = None
                     self.audio.clear()
@@ -1372,8 +1413,10 @@ class Session:
                         intent = instant.Intent("open", text=name)
                     elif "app.close" in self.capabilities:
                         return self.start_instant(text, sky_controls.Local("close", name), mode, decider, user=True)
+                if self.owner and user and (sequence := sky_controls.app_sequence(text)):
+                    return self.start_instant(text, sequence, mode, decider, user=True)
                 if self.owner and (special := sky_controls.match(text)):
-                    if special.op in ("number", "capture") and not user:
+                    if special.op in ("number", "capture", "button", "button_top_right") and not user:
                         raise ValueError("This control requires a direct user request.")
                     return self.start_instant(text, special, mode, decider, user=user)
                 # Keep existing scroll distances and conventions. Normalize
@@ -1645,6 +1688,10 @@ class Session:
                     self.tasks.note(summary, t.id)
                     # Show the response even if voice output is disabled.
                     await sky_controls.execute(b, ["say " + quote(summary[:350]), "done " + quote(summary[:180])])
+                    lines = b.confirmed
+                elif isinstance(intent, sky_controls.AppSequence):
+                    summary = await sky_controls.launch_sequence(self, b, intent)
+                    self.tasks.note(summary, t.id)
                     lines = b.confirmed
                 elif isinstance(intent, calculator.Calculation):
                     summary = await calculator.run(self, b, intent)

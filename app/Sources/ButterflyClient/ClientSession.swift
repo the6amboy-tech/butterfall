@@ -289,7 +289,7 @@ public final class ClientSession {
 
     /// What this client tells the brain it can do.
     var capabilities: [String] {
-        var c = Butterfly.capabilities + ["calculator.keys", "audio.cancel", "controls.named"]
+        var c = Butterfly.capabilities + ["calculator.keys", "audio.cancel", "audio.clauses", "controls.named"]
         if overlay != nil {
             c += ["draw", "app.close"]
             if config.drawingsVisible && config.captureMode == .screen && !config.isPrivate { c.append("draw.visible") }
@@ -618,11 +618,12 @@ public final class ClientSession {
     }
 
     /// Push to talk pressed (not Live, which streams continuously).
-    public func beginTalk() {
+    public func beginTalk(clauses: Bool = false) {
+        if clauses { send(EventType.inputAudioBegin, [String: String]()) }
         talk.begin(keeping: config.onDeviceSpeech != nil)
     }
 
-    /// A partial hands-free phrase never turns into a command on Stop.
+    /// Stop discards the unfinished portion of a hands-free phrase.
     public func cancelAudio() {
         talk.begin(keeping: false)
         send(EventType.inputAudioCancel, [String: String]())
@@ -1392,6 +1393,8 @@ public final class ClientSession {
             }
             DispatchQueue.main.async {
                 guard self.generation == ticket else { return }
+                // Send focus now instead of waiting for the next half-second timer tick.
+                if out.openedPID != nil { self.publishState(force: true) }
                 if out.openedPID != nil, let p = out.cursor, self.config.flyToTargets {
                     self.overlay?.model.fly(to: p)
                 }

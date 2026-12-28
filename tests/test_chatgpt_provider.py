@@ -942,3 +942,64 @@ def test_warm_and_fresh_providers_share_only_a_running_verified_server(codex, mo
             await chatgpt.close_all()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("case", ["refreshed", "expired", "already_sent", "different_error"])
+def test_rotated_codex_login_is_reread_once_only_before_any_output(case):
+    async def run():
+        peers = []
+        chunks = []
+
+        def create(argv, cwd):
+            t = MemoryTransport()
+            number = len(peers)
+
+            async def turn(t):
+                if number == 1 and case == "refreshed":
+                    await t.from_codex.put(note("item/agentMessage/delta", delta='done "ok"'))
+                    await t.from_codex.put(note("turn/completed", turn={"status": "completed"}))
+                    return
+                if case == "already_sent":
+                    await t.from_codex.put(
+                        {
+                            "id": 77,
+                            **note(
+                                "item/tool/call",
+                                callId="go",
+                                tool="butterfly_commands",
+                                arguments={"lines": ["press tab"]},
+                            ),
+                        }
+                    )
+                why = (
+                    "other"
+                    if case == "different_error"
+                    else "Your access token could not be refreshed because it has already been used."
+                )
+                await t.from_codex.put(note("error", error={"message": why}, willRetry=False))
+
+            peers.append(asyncio.create_task(fake_codex(t, turn)))
+            return t
+
+        p = chatgpt.ChatGPTProvider("", argv=["codex", "app-server"], transport_factory=create)
+
+        async def consume():
+            async for c in p.stream(MSGS):
+                chunks.append(c)
+
+        try:
+            if case == "refreshed":
+                await consume()
+                assert chunks == ['done "ok"\n']
+            else:
+                with pytest.raises(ProviderError):
+                    await consume()
+                assert chunks == (["press tab\n"] if case == "already_sent" else [])
+            assert len(peers) == (2 if case in ("refreshed", "expired") else 1)
+        finally:
+            await chatgpt.close_all()
+            for peer in peers:
+                peer.cancel()
+            await asyncio.gather(*peers, return_exceptions=True)
+
+    asyncio.run(asyncio.wait_for(run(), 4))

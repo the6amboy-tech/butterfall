@@ -171,7 +171,8 @@ def test_corrections_must_be_explicit():
 
 @pytest.mark.parametrize("blocked", [False, True])
 @pytest.mark.parametrize("partial", [False, True])
-def test_calc_wire_stops_on_first_missed_key_and_checks_actual_result(blocked, partial, monkeypatch):
+@pytest.mark.parametrize("front", [True, False])
+def test_calc_wire_stops_on_first_missed_key_and_checks_actual_result(blocked, partial, front, monkeypatch):
     import brain_host
     from test_server import ack
 
@@ -181,13 +182,16 @@ def test_calc_wire_stops_on_first_missed_key_and_checks_actual_result(blocked, p
         async with client(
             "drive", platform="macos", drive_consent=True, capabilities=["ax.query", "calculator.keys"]
         ) as (ws, s):
+            if front:
+                s.state["frontmost_app"] = "Calculator"
             text = "In Calculator 7 times 8"
             calc = calculator.match(text)
             await send(ws, "input.text.append", text=text)
             await until(ws, "task.updated", title=text)
-            item = (await until(ws, "computer.commands"))["cmds"][0]
-            assert item["line"] == 'open "Calculator"'
-            await ack(ws, item)
+            if not front:
+                item = (await until(ws, "computer.commands"))["cmds"][0]
+                assert item["line"] == 'open "Calculator"'
+                await ack(ws, item)
 
             async def respond(els):
                 ask = await until(ws, "ax.query")

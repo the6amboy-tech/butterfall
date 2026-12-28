@@ -73,3 +73,25 @@ private func pcm(_ amplitude: Int16, frames: Int) -> Data {
     endpoint.reset()
     #expect(endpoint.qualifiedPrefix == nil)
 }
+
+@Test func quickPhrasesWaitForSpeechToEndAndKeepTheNextWord() {
+    var endpoint = HandsFreeSpeech(quickPhrases: true)
+    let word = pcm(1200, frames: 12)
+    let silence = pcm(0, frames: 10)
+    #expect(endpoint.push(word + pcm(0, frames: 9)).isEmpty)
+    #expect(endpoint.push(pcm(0, frames: 1)) == [word + silence])
+    #expect(endpoint.push(word + silence + word + silence) == [word + silence, word + silence])
+    _ = endpoint.push(word)
+    endpoint.reset()
+    #expect(endpoint.push(word + silence) == [word + silence])
+}
+
+@Test func quickPhrasesKeepTheLongerPauseAfterHesitationOrDictation() {
+    let word = pcm(1200, frames: 12)
+    for input in [word + pcm(0, frames: 7) + word, pcm(1200, frames: 115)] {
+        var endpoint = HandsFreeSpeech(quickPhrases: true)
+        #expect(endpoint.push(input + pcm(0, frames: 15)).isEmpty)
+        #expect(endpoint.push(pcm(0, frames: 1)) == [input + pcm(0, frames: 16)])
+        #expect(endpoint.push(word + pcm(0, frames: 10)).count == 1)
+    }
+}

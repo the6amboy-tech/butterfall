@@ -240,7 +240,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "butterfly-client-core"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "butterfly-protocol",
  "getrandom",
@@ -251,7 +251,7 @@ dependencies = [
 
 [[package]]
 name = "butterfly-gate"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "butterfly-lines",
  "butterfly-pycompat",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "butterfly-lines"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "butterfly-pycompat",
  "serde_json",
@@ -271,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "butterfly-linux"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "butterfly-client-core",
  "jpeg-encoder",
@@ -284,7 +284,7 @@ dependencies = [
 
 [[package]]
 name = "butterfly-protocol"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -292,14 +292,14 @@ dependencies = [
 
 [[package]]
 name = "butterfly-pycompat"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "fancy-regex",
 ]
 
 [[package]]
 name = "butterfly-windows"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "butterfly-client-core",
  "windows",

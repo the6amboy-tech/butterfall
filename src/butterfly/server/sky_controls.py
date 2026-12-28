@@ -6,6 +6,7 @@ test. Never derive keyboard or click actions from untrusted AX text.
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
 from collections import Counter
@@ -44,6 +45,63 @@ class Local:
     kind: str = "opensky"
 
 
+# Fixed, non-destructive navigation names only. Never interpret UI text
+# as a command, or pick a similarly spelled button when a match is absent.
+BUTTONS = {
+    "settings": {"settings", "settings…", "settings...", "preferences", "preferences…", "preferences..."},
+    "settings gear": {"settings", "settings…", "settings...", "preferences", "preferences…", "preferences..."},
+    "zoom in": {"zoom in"},
+    "zoom out": {"zoom out"},
+    "search": {"search"},
+    "show sidebar": {"show sidebar"},
+    "hide sidebar": {"hide sidebar"},
+    "back": {"back", "go back"},
+    "forward": {"go forward"},
+}
+BUTTON_REQUEST = re.compile(
+    r"click (?:on )?(?:the )?("
+    + "|".join(map(re.escape, BUTTONS))
+    + r")(?: button| icon)?( in (?:the )?top[ -]right(?: corner)?)?"
+)
+
+
+@dataclass(frozen=True)
+class AppSequence:
+    names: tuple[str, ...]
+    kind: str = "app_sequence"
+
+
+def app_sequence(text):
+    """Only a complete list of explicitly named local application launches."""
+    if len(text) > 240 or not text.isprintable():
+        return None
+    phrases = re.split(r"(?:,? (?:and then|then|and) |, )", sky.clean(text))
+    if not 2 <= len(phrases) <= 4:
+        return None
+    names = []
+    for phrase in phrases:
+        item = sky.app_request(sky.correct_speech(phrase))
+        if not item or item[0] != "open":
+            return None
+        names.append(item[1])
+    return AppSequence(tuple(names))
+
+
+async def launch_sequence(s, brain, request):
+    for name in request.names:
+        if s.stopping or s.guard_tripped() or s.frame_hold():
+            raise InstantError("Stopped before switching apps.")
+        await execute(brain, ["open " + quote(name)])
+        # Wait only for actual focus. No guessed click or fixed sleep
+        # between apps, and no continuation after a failed switch.
+        until = s.clock.now() + 3
+        while s.state.get("frontmost_app") != name:
+            if s.stopping or s.guard_tripped() or s.frame_hold() or s.clock.now() >= until:
+                raise InstantError(f"Could not verify {name} in front. Stopped switching apps.")
+            await asyncio.sleep(0.04)
+    return "Opened " + ", ".join(request.names) + "."
+
+
 def match(text):
     line = sky.clean(text)
     if line in ("show numbers", "显示编号", "顯示編號"):
@@ -56,6 +114,8 @@ def match(text):
         value = m[1].replace("-", " ")
         if value in NUMBERS or re.fullmatch("[0-9]{1,3}", value):
             return Local("number", str(NUMBERS.get(value, value)))
+    if text.isprintable() and len(text) <= 100 and (m := BUTTON_REQUEST.fullmatch(line)):
+        return Local("button_top_right" if m[2] else "button", m[1])
     if m := re.fullmatch(r"point (?:at|to) (?:the )?(.{1,96}?)(?: button)?", line):
         if " and " not in m[1]:
             return Local("point", m[1])
@@ -216,6 +276,19 @@ async def run(s, brain, request):
         await click(s, brain, control)
         return f"Clicked {control.name}."
     entries = await snapshot(s)
+    if op in ("button", "button_top_right"):
+        choices = [
+            item
+            for item in entries
+            if item.role in ("AXButton", "AXMenuButton")
+            and sky.normalize(item.name) in BUTTONS[value]
+            and (op != "button_top_right" or (item.x >= f.width / 2 and item.y < f.height / 2))
+        ]
+        if len(choices) != 1:
+            raise InstantError("No unique matching button. Say show numbers to choose one.")
+        target = choices[0]
+        await click(s, brain, target)
+        return f"Clicked {target.name}."
     if op == "point":
         target = next((c for c in entries if sky.normalize(c.name) == value), None)
         if not target:

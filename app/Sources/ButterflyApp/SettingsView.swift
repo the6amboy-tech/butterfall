@@ -407,6 +407,14 @@ struct SettingsView: View {
             }
             Section(header: FormHeader("Hands-free conversation")) {
                 Toggle("Press talk shortcut to keep listening", isOn: $state.handsFreeEnabled)
+                if state.handsFreeEnabled && state.speechModel == "parakeet:v3" {
+                    Toggle("Switch apps while I’m speaking in Drive", isOn: $state.earlySwitch)
+                    Text("Try “Open Calculator and then switch to Finder.” Butterfly can open Calculator, Finder, TextEdit, or Preview before you finish. Clicks and typing wait for the full request.")
+                        .font(T.callout).foregroundStyle(P.ink2)
+                    Toggle("Shorter pauses for quick commands", isOn: $state.quickPhrases)
+                    Text("Wait 0.4 seconds after a short phrase. Turn this off if you pause between words. Takes effect next time the mic opens.")
+                        .font(T.callout).foregroundStyle(P.ink2)
+                }
                 Text("Turn on the mic with the talk shortcut. Say “Hey Butterfly” for a response or speak a task directly. Pause between requests. Say “Go to sleep” to wait for the greeting again. Speech stays local. Escape stops the task and closes the mic.")
                     .font(T.callout).foregroundStyle(P.ink2)
             }

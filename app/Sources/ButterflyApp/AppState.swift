@@ -347,7 +347,14 @@ final class AppState: ObservableObject {
     }
     @Published var handsFreeActive = false
     private var pendingHandsFree = false
+    @Published var quickPhrases = true {
+        didSet { defaults.set(quickPhrases, forKey: "quickPhrases") }
+    }
     private var handsFreeSpeech = HandsFreeSpeech()
+    @Published var earlySwitch = true {
+        didSet { defaults.set(earlySwitch, forKey: "earlySwitch") }
+    }
+    private var canStreamSwitch = false
     private var canCancelPhrase = false
     private var handsFreeSent = 0
     enum CaptureStage: String {
@@ -550,6 +557,8 @@ final class AppState: ObservableObject {
         speechModel = LocalSpeechModel.named(d.string(forKey: "speechModel"))?.id ?? ""
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         handsFreeEnabled = d.bool(forKey: "handsFreeEnabled")
+        earlySwitch = d.object(forKey: "earlySwitch") as? Bool ?? true
+        quickPhrases = d.object(forKey: "quickPhrases") as? Bool ?? true
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         updateDaily = d.bool(forKey: "updateDailyCheck")  // off unless turned on
         voiceLocal = d.bool(forKey: "voiceLocal")
@@ -1008,6 +1017,7 @@ final class AppState: ObservableObject {
             self.brainSession = created.session
             self.reportedPlanner = created.provider
             self.brainReportsVoiceLocal = created.voice_local
+            self.canStreamSwitch = created.audio_clauses == true
             self.canCancelPhrase = created.audio_cancel == true && created.voice_local == true
             self.brainReportsDecider = created.decider
             // An older brain reports its planner and checker but not `stt`:
@@ -1449,7 +1459,7 @@ final class AppState: ObservableObject {
         if listening { stopListening() }
         active.stopSpeaking()
         active.resumeInput()
-        handsFreeSpeech.reset()
+        handsFreeSpeech = HandsFreeSpeech(quickPhrases: quickPhrases && speechModel == "parakeet:v3")
         handsFreeActive = true
         pendingHandsFree = false
         speechChanged() // written answers prevent the microphone hearing its own replies
@@ -1486,7 +1496,8 @@ final class AppState: ObservableObject {
             guard phrase.count > handsFreeSent else { return }
             if handsFreeSent == 0 {
                 captureStage(.speech)
-                session.beginTalk()
+                session.beginTalk(clauses: canCancelPhrase && canStreamSwitch && earlySwitch
+                                    && speechModel == "parakeet:v3" && effectiveMode == .drive)
             }
             for start in stride(from: handsFreeSent, to: phrase.count, by: 1920) {
                 audioSeq &+= 1

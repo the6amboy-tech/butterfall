@@ -7,6 +7,14 @@ import Testing
 /// microphone is open. The companion shows it only while the microphone is
 /// capturing. Offline: an overlay that is never shown, no microphone.
 @MainActor @Suite struct RestingLabelTests {
+    @Test func speechAndWorkRemainVisibleTogether() {
+        let model = BuddyModel()
+        model.set(state: .working, text: "Working")
+        #expect(VoiceBar(model: model, status: "Hearing you").caption == "Hearing you · Working")
+        #expect(VoiceBar(model: model, status: "Mic on · Speak now").caption == "Working")
+        #expect(VoiceBar(model: model, status: "Queued · Mic on").caption == "Next request queued")
+    }
+
     func session() -> ClientSession {
         var cfg = SessionConfig()
         cfg.mode = .dryRun

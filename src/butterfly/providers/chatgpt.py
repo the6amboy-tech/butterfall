@@ -42,6 +42,7 @@ import os
 import re
 import subprocess
 from collections import deque
+from contextlib import aclosing
 from glob import glob
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Sequence
@@ -640,6 +641,13 @@ class CodexClient:
         except ProviderError:
             pass
 
+    async def retire_if_idle(self) -> bool:
+        """Discard a stale login without interrupting another planner."""
+        if self._threads or self._pending:
+            return False
+        await self.close()
+        return True
+
     def subscribe(self, thread_id: str) -> asyncio.Queue:
         q: asyncio.Queue = asyncio.Queue()
         self._threads[thread_id] = q
@@ -819,8 +827,26 @@ class ChatGPTProvider:
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
         self.timing = StreamTiming()
-        client = await self._client()
         instructions, items = build_input(messages, images)
+        for attempt in range(2):
+            client = await self._client()
+            emitted = False
+            try:
+                async with aclosing(self._stream_once(client, instructions, items)) as response:
+                    async for chunk in response:
+                        emitted = True
+                        yield chunk
+                return
+            except ProviderError as exc:
+                # Another Codex process may have rotated the saved sign-in.
+                # Re-read it through the verified CLI once, never replaying
+                # commands or interrupting a different active thread.
+                if "your access token could not be refreshed" not in str(exc).lower():
+                    raise
+                if not await client.retire_if_idle() or emitted or attempt:
+                    raise
+
+    async def _stream_once(self, client, instructions, items):
         started = await client.request("thread/start", self._thread_params(instructions))
         thread_id = str(((started or {}).get("thread") or {}).get("id") or "")
         if not thread_id:

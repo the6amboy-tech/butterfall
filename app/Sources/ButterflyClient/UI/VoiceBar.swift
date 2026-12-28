@@ -6,7 +6,10 @@ struct VoiceBar: View {
     @ObservedObject var model: BuddyModel
     let status: String
 
-    private var caption: String {
+    var caption: String {
+        if status == "Hearing you", model.state == .working || model.state == .thinking {
+            return "Hearing you · " + model.labelText
+        }
         if status == "Mic on · Speak now", let bubble = model.bubble,
            model.state != .error && model.state != .paused {
             return bubble.text
@@ -16,6 +19,8 @@ struct VoiceBar: View {
             if status == "Mic on · Speak now" { return model.labelText }
         default: break
         }
+        if status == "Mic on · Speak now" { return "Speak now" }
+        if status == "Queued · Mic on" { return "Next request queued" }
         return status
     }
 
@@ -38,12 +43,18 @@ struct VoiceBar: View {
                 }
             }
             .frame(width: 44, height: 24)
+            Text("Mic on")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.cyan)
+            Rectangle()
+                .fill(.white.opacity(0.24))
+                .frame(width: 1, height: 16)
             Text(caption)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .frame(maxWidth: 245, alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
+                // Leave Stop in the same place while the task and mic change.
+                .frame(width: 220, alignment: .leading)
             Button { model.onStop?() } label: {
                 Image(systemName: "stop.fill").font(.system(size: 11))
                     .foregroundStyle(Color(red: 0.06, green: 0.11, blue: 0.23))

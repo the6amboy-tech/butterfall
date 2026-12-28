@@ -411,3 +411,78 @@ def test_trustedrouter_never_receives_an_unrelated_key(monkeypatch):
     provider = get_provider("trustedrouter:openai/vision")
     assert provider.vendor == "trustedrouter"
     assert provider._key == "test-router"
+
+
+@pytest.mark.parametrize(
+    "unsafe",
+    [
+        "open Calculator then close Finder",
+        "open Calculator then send it",
+        "do not open Finder and open Preview",
+        "open Finder then click Delete",
+        "open Finder and open ../Notes",
+        "Open Finder\nthen open Preview",
+        "open Finder and open Calculator then open Preview then open Clock then open TextEdit",
+    ],
+)
+def test_app_sequences_require_complete_open_requests(unsafe):
+    assert controls.app_sequence(unsafe) is None
+
+
+def test_mixed_app_switching_without_a_planner(tmp_path):
+    async def steps(ws, s):
+        await send(ws, "input.text.append", text="Open Text Edit, then switch to Finder and open Preview.", spoken=True)
+        for name in ("TextEdit", "Finder", "Preview"):
+            cmd = (await until(ws, "computer.commands"))["cmds"][0]
+            assert cmd["line"] == f'open "{name}"'
+            await ack(ws, cmd)
+            await asyncio.sleep(0.01)  # focus can arrive after command completion
+            s.state["frontmost_app"] = name
+        await until(ws, "task.updated", state="done")
+
+    run_local(steps, tmp_path)
+
+
+@pytest.mark.parametrize("case", ["ok", "ambiguous", "wrong_corner", "changed", "decline"])
+def test_named_navigation_requires_one_visible_target_and_rechecks_after_approval(tmp_path, case):
+    async def steps(ws, s):
+        async def respond(expected):
+            q = await until(ws, "ax.query")
+            await send(
+                ws,
+                "ax.result",
+                query_id=q["query_id"],
+                window_token="app/w1",
+                app="Example",
+                elements=expected,
+                frame=[128, 96],
+            )
+
+        gear = dict(x=92, y=8, w=20, h=20, role="AXButton", label="Settings")
+        await send(ws, "input.text.append", text="Click the settings gear in the top right corner.", spoken=True)
+        if case == "ambiguous":
+            await respond([gear, dict(gear, x=66, label="Preferences…")])
+        elif case == "wrong_corner":
+            await respond([dict(gear, x=10)])
+        else:
+            await respond([gear])
+            confirmation = await until(ws, "confirm.request")
+            await send(ws, "confirm.reply", confirm_id=confirmation["confirm_id"], approved=case != "decline")
+            if case != "decline":
+                await respond([dict(gear, x=61)] if case == "changed" else [gear])
+        if case == "ok":
+            cmd = (await until(ws, "computer.commands"))["cmds"][0]
+            assert cmd["line"] == "click 102 18"
+            assert cmd["control_guard"] == ["app/w1", "AXButton", "Settings"]
+            await ack(ws, cmd)
+            await result(ws)
+        else:
+            await until(ws, "error", code="instant")
+            await until(ws, "task.updated", state="stopped")
+
+    run_local(steps, tmp_path)
+
+
+def test_button_request_does_not_admit_other_actions():
+    for value in ("Click Send", "Click Delete", "Click Settings then quit", "Click Settings\nnow"):
+        assert controls.match(value) is None

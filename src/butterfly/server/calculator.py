@@ -52,7 +52,7 @@ def match(text: str) -> Calculation | None:
     phrase = re.sub(r"^(?:and then|then|now|next),? ", "", phrase)
     phrase = re.sub(r"^(?:can|could) you ", "", phrase)
     # A complete arithmetic imperative also works as a standalone follow-up
-    # after "Open Calculator". Still open and verify the app on every run.
+    # after "Open Calculator". Always verify the actual keypad before acting.
     if re.match(r"(?:please )?(?:calculate|compute) ", phrase):
         phrase = "in calculator " + phrase.removeprefix("please ")
     m = _REQUEST.fullmatch(phrase)
@@ -144,9 +144,16 @@ async def _checked_keys(brain, lines, keys):
 
 
 async def run(session, brain, calc):
-    await brain.raw(['open "Calculator"'])
-    if not brain.timings or brain.timings[-1].extra.get("error") or brain.timings[-1].extra.get("verdict") == "deny":
-        raise InstantError("Could not open Calculator.")
+    # A streamed first clause may have already opened the app. Skip the
+    # duplicate launch, but still require the live AX app, keypad and display.
+    if session.state.get("frontmost_app") != "Calculator":
+        await brain.raw(['open "Calculator"'])
+        if (
+            not brain.timings
+            or brain.timings[-1].extra.get("error")
+            or brain.timings[-1].extra.get("verdict") == "deny"
+        ):
+            raise InstantError("Could not open Calculator.")
     lines, keys = await _read(
         session,
         lambda els, size: initial_keys(els, calc, size),
