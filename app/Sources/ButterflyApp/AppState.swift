@@ -784,7 +784,7 @@ final class AppState: ObservableObject {
     }
 
     var current: TaskRecord? { tasks.first { $0.state == "active" } }
-    var recent: [TaskRecord] { Array(tasks.filter { $0.state != "active" }.prefix(3)) }
+    var recent: [TaskRecord] { Array(tasks.lazy.filter { $0.state != "active" }.prefix(3)) }
 
     // MARK: - Session
 
@@ -1740,12 +1740,16 @@ final class AppState: ObservableObject {
 
     func clock(_ c: ClockReport) {
         guard let (i, j) = TaskBook.stepIndex(cmd: c.cmd_id, session: brainSession, in: tasks) else { return }
-        tasks[i].steps[j].see = c.obs
-        tasks[i].steps[j].send = c.net
-        tasks[i].steps[j].think = c.inf
-        tasks[i].steps[j].act = c.disp
-        tasks[i].steps[j].app = c.app
-        tasks[i].steps[j].check = c.fb
+        // Publish the complete timing sample once per command.
+        var step = tasks[i].steps[j]
+        step.see = c.obs
+        step.send = c.net
+        step.think = c.inf
+        step.act = c.disp
+        step.app = c.app
+        step.check = c.fb
+        guard step != tasks[i].steps[j] else { return }
+        tasks[i].steps[j] = step
         HistoryStore.save(tasks, session: brainSession)
     }
 }
@@ -1778,6 +1782,44 @@ extension Step {
     }
 }
 
+/// Fold bursts of step and timing updates into a single atomic write.
+/// Pending state and disk access are confined to one serial queue. A
+/// sustained stream still checkpoints regularly, even without a pause.
+final class HistoryWriter {
+    private let queue = DispatchQueue(label: "ai.butterfly.history", qos: .utility)
+    private let delay: TimeInterval
+    private let write: ([TaskRecord], String?) -> Void
+    private var pending: ([TaskRecord], String?)?
+    private var scheduled = false
+
+    init(delay: TimeInterval = 0.12, write: @escaping ([TaskRecord], String?) -> Void) {
+        self.delay = delay
+        self.write = write
+    }
+
+    func submit(_ tasks: [TaskRecord], session: String?) {
+        queue.async {
+            self.pending = (tasks, session)
+            guard !self.scheduled else { return }
+            self.scheduled = true
+            self.queue.asyncAfter(deadline: .now() + self.delay) {
+                self.scheduled = false
+                self.drain()
+            }
+        }
+    }
+
+    private func drain() {
+        guard let snapshot = pending else { return }
+        pending = nil
+        write(snapshot.0, snapshot.1)
+    }
+
+    func flush() {
+        queue.sync { drain() }
+    }
+}
+
 enum HistoryStore {
     /// Off for `--self-test`: its dry run never reads or joins the user's history.
     static var enabled = true
@@ -1786,14 +1828,23 @@ enum HistoryStore {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("history.json")
     }
+    private static let writer = HistoryWriter { tasks, session in
+        let history = TaskBook.retainingHistory(tasks, session: session)
+        if let data = try? JSONEncoder().encode(history) {
+            try? data.write(to: url, options: .atomic)
+        }
+    }
     static func load() -> [TaskRecord] {
-        guard enabled, let d = try? Data(contentsOf: url) else { return [] }
+        guard enabled else { return [] }
+        writer.flush()
+        guard let d = try? Data(contentsOf: url) else { return [] }
         return (try? JSONDecoder().decode([TaskRecord].self, from: d)) ?? []
     }
     static func save(_ t: [TaskRecord], session: String?) {
         guard enabled else { return }
-        if let d = try? JSONEncoder().encode(TaskBook.retainingHistory(t, session: session)) { try? d.write(to: url, options: .atomic) }
+        writer.submit(t, session: session)
     }
+    static func flush() { writer.flush() }
 }
 
 /// Permission checks; none of these prompt.
@@ -1813,8 +1864,10 @@ final class PermissionsModel: ObservableObject {
         timer = nil
     }
     func refresh() {
-        screen = CGPreflightScreenCaptureAccess()
-        accessibility = AXIsProcessTrusted()
+        let canSee = CGPreflightScreenCaptureAccess()
+        let canControl = AXIsProcessTrusted()
+        if screen != canSee { screen = canSee }
+        if accessibility != canControl { accessibility = canControl }
     }
     /// This app's grants as `InputReadiness` reads them (no prompt).
     static var current: InputReadiness.Permissions {

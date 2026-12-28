@@ -60,6 +60,8 @@ class FrameRing:
 
     def latest(self, n: int = 1) -> list[Frame]:
         with self._lock:
+            if n == 1:
+                return [self._frames[-1]] if self._frames else []
             return list(self._frames)[-n:] if n > 0 else []
 
     def newest(self) -> Frame | None:

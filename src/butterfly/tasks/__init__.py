@@ -59,6 +59,10 @@ class TaskStore:
         if in_memory:
             # Sessions publish notes for every task. The rowid already orders each task's notes by id.
             self.db.execute("CREATE INDEX notes_by_task ON notes(task_id)")
+            # SQLite can also use this partial index for status='active'.
+            self.db.execute(
+                "CREATE INDEX pending_tasks ON tasks(status, id DESC) WHERE status='active' OR status='queued'"
+            )
 
     def close(self) -> None:
         self.db.close()
@@ -160,18 +164,22 @@ class TaskStore:
         rows = self.db.execute("SELECT id, title, status FROM tasks WHERE status!='done' ORDER BY id")
         return "\n".join(f"#{task_id} [{status}] {title}" for task_id, title, status in rows) or "none"
 
-    def planner_summary(self) -> str:
+    def planner_summary(self, *, current_request: str = "") -> str:
         """Keep the active task and a bounded view of pending titles in the model request.
         The complete queue, notes and user-visible history remain unchanged.
         Never present a partial instruction as a whole task.
         """
         rows = self.db.execute(
-            "SELECT id, title, status FROM tasks WHERE status!='done' ORDER BY status='active' DESC, id DESC LIMIT 10"
+            "SELECT id, title, status FROM tasks WHERE status='active' OR status='queued' ORDER BY status, id DESC LIMIT 10"
         )
         kept = []
         budget = 1200
         omitted = False
         for task_id, title, status in rows:
+            # A long verbatim copy buys no extra context. The full request
+            # always appears first in build_context. Never fold a correction.
+            if status == "active" and len(title) >= 128 and title == current_request:
+                title = "(current request above)"
             line = f"#{task_id} [{status}] {title}"
             if status == "queued":
                 if len(kept) >= 8 or len(line) + 1 > budget:

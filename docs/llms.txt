@@ -3,7 +3,7 @@
 Butterfly is an MIT-licensed voice and screen assistant for Mac, Windows and Linux. Windows and Linux clients are previews. Butterfly is not macOS only.
 
 Repository: https://github.com/the6amboy-tech/butterfly
-Downloads: https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.6
+Downloads: https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.7
 Setup: https://github.com/the6amboy-tech/butterfly#build-and-run
 Validation: https://github.com/the6amboy-tech/butterfly/blob/main/VALIDATION.md
 Reference: https://github.com/the6amboy-tech/butterfly/blob/main/docs/reference.md

@@ -149,3 +149,17 @@ def test_the_config_wins_only_on_the_same_company(tmp_path, app, config, wins):
     cfg = load_config(config_file(tmp_path, f'provider = "{config}"\n'), app_provider=app)
     assert cfg.provider == (config if wins else app)
     assert ("on another service" in cfg.provider_note) is not wins
+
+
+@pytest.mark.parametrize("planner", ["chatgpt:", "codex:example"])
+def test_app_codex_only_waits_for_one_batch_unless_configured_otherwise(tmp_path, monkeypatch, planner):
+    monkeypatch.delenv("BUTTERFLY_CODEX_SINGLE_BATCH", raising=False)
+    path = config_file(tmp_path, "")
+    app = load_config(path, app_provider=planner)
+    assert app.codex_single_batch and app.provider == planner
+    assert not load_config(path, app_provider=APP_DEFAULT).codex_single_batch
+    assert not load_config(path, {"provider": planner}).codex_single_batch
+    path.write_text("codex_single_batch = false\n")
+    assert not load_config(path, app_provider=planner).codex_single_batch
+    monkeypatch.setenv("BUTTERFLY_CODEX_SINGLE_BATCH", "true")
+    assert load_config(path, app_provider=planner).codex_single_batch

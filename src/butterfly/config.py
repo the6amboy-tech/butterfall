@@ -590,6 +590,11 @@ def load_config(
     if app_provider and not (overrides or {}).get("provider"):
         _app_provider(cfg, app_provider, "provider" in named)
         named.add("provider")
+        # Butterfly asks for one complete command batch per screenshot.
+        # Once it arrives, the app can take the next observation instead of
+        # waiting for unused closing prose. Keep CLI and explicit choices.
+        if split_spec(cfg.provider)[0] in {"chatgpt", "codex"} and "codex_single_batch" not in named:
+            cfg.codex_single_batch = True
     cfg.named = frozenset(named)
     # Path("") is the current directory. Only store notes, tasks or logs
     # there if the user chose it explicitly (e.g. ".").

@@ -196,6 +196,13 @@ impl Panel {
             set(self.status, "Enter a request first");
             return;
         }
+        // Poll only while a preview is running. Set up the timer before
+        // starting the worker so a failure never leaves a task unobserved.
+        // SAFETY: this is the UI thread and owns the panel window.
+        if unsafe { SetTimer(Some(self.window), 1, 100, None) } == 0 {
+            set(self.status, "Could not start preview timer");
+            return;
+        }
         let app = read(self.target).trim().to_owned();
         let parent = self.window.0 as usize;
         let (tx, updates) = mpsc::channel();
@@ -279,6 +286,10 @@ impl Panel {
         if end.is_some() {
             if read(self.model) == "Connecting to planner…" {
                 set(self.model, "No model reported");
+            }
+            // SAFETY: the preview is complete and its window is still alive.
+            unsafe {
+                let _ = KillTimer(Some(self.window), 1);
             }
             self.job = None;
             self.busy(false);
@@ -473,9 +484,6 @@ pub fn run(check: bool) -> Result<()> {
         } else {
             let _ = ShowWindow(window, SW_SHOW);
             let _ = SetFocus(Some(request));
-            if SetTimer(Some(window), 1, 100, None) == 0 {
-                return Err(windows::core::Error::from_thread());
-            }
             let mut msg = MSG::default();
             let mut closing = false;
             while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
@@ -529,7 +537,6 @@ pub fn run(check: bool) -> Result<()> {
                     }
                 }
             }
-            let _ = KillTimer(Some(window), 1);
         }
         DestroyWindow(window)?;
         for f in [body, label, title] {

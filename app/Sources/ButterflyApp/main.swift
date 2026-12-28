@@ -251,14 +251,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         p.isReleasedWhenClosed = false
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         p.setAccessibilityLabel("Butterfly command box")
-        p.setFrameOrigin(CommandBox.floatingOrigin(size: p.frame.size, visibleFrame: screen.visibleFrame))
+        let initialVisibleFrame = screen.visibleFrame
+        p.setFrameOrigin(CommandBox.floatingOrigin(size: p.frame.size, visibleFrame: initialVisibleFrame))
         stopPanelWatch()
         let center = NotificationCenter.default
         panelWatch = [
             center.addObserver(forName: NSWindow.didResizeNotification, object: p, queue: .main) { [weak p] _ in
                 MainActor.assumeIsolated {
                     guard let p else { return }
-                    let inside = CommandBox.clamped(p.frame, to: (p.screen ?? screen).visibleFrame)
+                    let inside = CommandBox.clamped(p.frame, to: p.screen?.visibleFrame ?? initialVisibleFrame)
                     if inside != p.frame { p.setFrame(inside, display: true) }
                 }
             },
@@ -323,6 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         state.session?.close()
         state.cancelChatGPTSignIn?()  // a `codex login` still waiting stops with the app
         state.brain.stop()  // only stops a brain this app started
+        HistoryStore.flush()
         SecureFieldMask.restoreManualAccessibility()  // Electron apps and browsers go back as they were
     }
 

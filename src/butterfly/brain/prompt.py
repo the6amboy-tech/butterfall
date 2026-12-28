@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from ..commands import MAX_STROKE_POINTS, MAX_STROKES_PER_TURN
 from ..platforms import PLATFORM_NAMES, local_platform, resolve_platform
@@ -288,6 +289,26 @@ def system_prompt(
     `draw.visible`): the prompt says which marks are the model's own.
     """
     platform = resolve_platform(platform)
+    # The template contains no user text or app state. Cache only fixed
+    # options, once the client's platform has been resolved. Keep the
+    # per-turn context and optional language hint out of the cache.
+    return _template(
+        space, pointer, elements, guide, platform, app_client, visible_drive, draw, draw_visible
+    ) + _language_hint(language)
+
+
+@lru_cache(maxsize=64)
+def _template(
+    space: str,
+    pointer: bool,
+    elements: bool,
+    guide: bool,
+    platform: str,
+    app_client: bool,
+    visible_drive: bool,
+    draw: bool,
+    draw_visible: bool,
+) -> str:
     prompt = _guide_prompt(platform, draw) if guide else _platform_prompt(platform)
     if app_client and not guide and platform == "macos":
         prompt = prompt.replace(_MAC_SPOTLIGHT_LINE, _MAC_DRIVE_LINES if visible_drive else _MAC_OPEN_LINES).replace(
@@ -302,9 +323,9 @@ def system_prompt(
     seen = DRAW_VISIBLE_NOTE if draw and draw_visible else ""
     if guide:
         el = (GUIDE_ELEMENT_PROMPT + (DRAW_ELEMENT_PROMPT if draw else "")) if elements else ""
-        return prompt + el + seen + _language_hint(language)
+        return prompt + el + seen
     el = (ELEMENT_PROMPT + (DRAW_ELEMENT_PROMPT if draw else "")) if elements else ""
-    return prompt + el + (POINT_PROMPT if pointer else "") + seen + _language_hint(language)
+    return prompt + el + (POINT_PROMPT if pointer else "") + seen
 
 
 def build_context(
@@ -331,7 +352,9 @@ def build_context(
     d = frame.display
     grid = space == "norm1000"
     lines = [f"{'User asks' if guide else 'Task'}: {task}"]
-    if transcript:
+    # Only fold a sole verbatim repeat. Preserve multiple utterances and
+    # any revised wording, including whitespace and punctuation changes.
+    if transcript and not (len(task) >= 128 and len(transcript) == 1 and transcript[0] == task):
         lines.append("User said (latest last): " + " | ".join(transcript[-5:]))
     if tasks_summary and tasks_summary != "none":
         lines.append("Tasks:\n" + tasks_summary)

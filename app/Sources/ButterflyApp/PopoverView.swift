@@ -357,43 +357,53 @@ struct PopoverView: View {
     }
 
     func now(_ t: TaskRecord) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(text: "Now")
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text(t.title).font(T.headline).foregroundStyle(P.ink).lineLimit(2).help(t.title)
-                        Spacer()
-                        Text(elapsed(t.duration)).font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(text: "Now")
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text(t.title).font(T.headline).foregroundStyle(P.ink).lineLimit(2).help(t.title)
+                    Spacer()
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        Text(elapsed(max(0, (t.ended ?? ctx.date).timeIntervalSince(t.started))))
+                            .font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
                     }
-                    .padding(.bottom, 8)
-                    if t.steps.isEmpty {
-                        HStack(spacing: 7) {
-                            ProgressView().controlSize(.small)
-                            Text(statusText.0 == "Ready" ? "Preparing task…" : statusText.0)
-                                .font(T.callout).foregroundStyle(P.ink2)
-                        }
+                }
+                .padding(.bottom, 8)
+                if t.steps.isEmpty {
+                    HStack(spacing: 7) {
+                        ProgressView().controlSize(.small)
+                        Text(statusText.0 == "Ready" ? "Preparing task…" : statusText.0)
+                            .font(T.callout).foregroundStyle(P.ink2)
                     }
-                    ZStack(alignment: .topLeading) {
-                        Rectangle().fill(P.hairlineStrong).frame(width: 1).padding(.leading, 7.5).padding(.vertical, 8)
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(t.steps) { s in
-                                stepRow(s, time: ctx.date.timeIntervalSinceReferenceDate)
-                                    .transition(.move(edge: .top).combined(with: .opacity))
-                            }
+                }
+                ZStack(alignment: .topLeading) {
+                    Rectangle().fill(P.hairlineStrong).frame(width: 1).padding(.leading, 7.5).padding(.vertical, 8)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(t.steps) { s in
+                            stepRow(s)
+                                .transition(.move(edge: .top).combined(with: .opacity))
                         }
                     }
                 }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(P.surfaceSunken))
-                .animation(Theme.Motion.soft, value: t.steps)
             }
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(P.surfaceSunken))
+            .animation(Theme.Motion.soft, value: t.steps.count)
         }
     }
 
-    func stepRow(_ s: Step, time: Double) -> some View {
+    func stepRow(_ s: Step) -> some View {
         HStack(spacing: 8) {
-            StepGlyph(status: s.status, time: time).background(Circle().fill(P.surfaceSunken))
+            Group {
+                if s.status == .active && !Theme.Motion.reduce {
+                    TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+                        StepGlyph(status: s.status, time: ctx.date.timeIntervalSinceReferenceDate)
+                    }
+                } else {
+                    StepGlyph(status: s.status)
+                }
+            }
+            .background(Circle().fill(P.surfaceSunken))
             Text(s.text).font(s.status == .active || s.status == .waiting ? T.headline : T.body)
                 .foregroundStyle(s.status == .todo ? P.ink3 : P.ink).lineLimit(1)
             Spacer()

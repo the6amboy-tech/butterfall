@@ -1372,6 +1372,11 @@ def join_continuations(text: str) -> str:
 
 def normalize_for_deny(text: str) -> str:
     """Undo shell obfuscation for the deny check only; the typed text is unchanged."""
+    # Only these four characters can begin a substitution below. Plain
+    # text still runs through every deny pattern, without seven identical
+    # shell readings first. Any special character uses the full normalizer.
+    if not any(marker in text for marker in ("$", "'", '"', "\\")):
+        return text
     out = re.sub(r"\$\{IFS\}|\$IFS", " ", text)
     # A backslash before a line break continues the command on the next line.
     # The shell joins the two with nothing between them; this keeps a space,
