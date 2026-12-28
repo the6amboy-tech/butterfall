@@ -75,8 +75,10 @@ struct PopoverView: View {
                 Divider().overlay(P.hairline)
                 now(t).padding(14)
             }
-            Divider().overlay(P.hairline)
-            recent.padding(14)
+            if !state.recent.isEmpty || (state.draft.isEmpty && state.current == nil) {
+                Divider().overlay(P.hairline)
+                recent.padding(14)
+            }
         }
     }
 
@@ -135,23 +137,41 @@ struct PopoverView: View {
     /// What streams, and to whom, while connected.
     var sending: some View {
         HStack(spacing: 6) {
-            Circle().fill(P.canopy).frame(width: 6, height: 6)
-            Text(state.sendingText).font(T.callout).foregroundStyle(P.ink2).lineLimit(2)
+            Image(systemName: "rectangle.inset.filled.and.person.filled")
+                .font(.system(size: 12)).foregroundStyle(P.ink2)
+            Text(state.sendingText).font(T.caption).foregroundStyle(P.ink2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
     }
 
     var header: some View {
-        HStack(spacing: 8) {
-            ButterMark(size: 16)
-            Text("Butterfly").font(T.headline).foregroundStyle(P.ink)
+        HStack(spacing: 6) {
+            ButterMark(size: 20)
+            Text("Butterfly").font(.system(size: 15, weight: .semibold)).foregroundStyle(P.ink)
             Spacer()
             HStack(spacing: 5) {
                 Circle().fill(statusText.1).frame(width: 6, height: 6)
-                Text(statusText.0).font(T.caption).foregroundStyle(P.ink2)
+                Text(statusText.0 == "Waiting for you" ? "Waiting" : statusText.0)
+                    .font(T.caption).foregroundStyle(P.ink2).lineLimit(1).minimumScaleFactor(0.88)
+                    .help(statusText.0)
             }
+            .padding(.horizontal, 8).frame(height: 23)
+            .background(Capsule().fill(statusText.1.opacity(0.11)))
             .accessibilityElement(children: .combine)
+            if state.current != nil || state.conversationActive || state.listening {
+                Button { state.stop() } label: {
+                    Label("Stop", systemImage: "stop.fill")
+                        .font(T.label).foregroundStyle(P.cutaway)
+                        .padding(.horizontal, 9).frame(height: 26)
+                        .background(Capsule().fill(P.cutaway.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .accessibilityLabel("Stop task and microphone")
+                .help("Stop the task and close the microphone")
+            }
             Menu {
                 Section("Apps") {
                     example("Open Calculator")
@@ -200,26 +220,37 @@ struct PopoverView: View {
         HStack(spacing: 8) {
             Button { if state.handsFreeEnabled { state.talkShortcutDown() } else { (state.listening || state.handsFreeActive) ? state.stopListening() : state.startListening() } } label: {
                 ZStack {
-                    Circle().fill((state.listening || state.handsFreeActive) ? P.canopy : Color.clear)
+                    Circle().fill((state.listening || state.handsFreeActive) ? Color.butterflyAction : Color.clear)
                     Circle().stroke((state.listening || state.handsFreeActive) ? Color.clear : P.canopy, lineWidth: 1.2)
                     Image(systemName: "mic.fill").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle((state.listening || state.handsFreeActive) ? .white : P.canopy)
+                        .foregroundStyle((state.listening || state.handsFreeActive) ? Color.black : P.canopy)
                 }
                 .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
             .accessibilityLabel((state.listening || state.handsFreeActive) ? "Stop listening" : "Talk")
             .help("\(state.talkInstruction): \(state.companion.talk.display)")
-            TextField("Ask Butterfly to do something", text: $state.draft)
+            TextField("What should I do?", text: $state.draft)
                 .textFieldStyle(.plain)
                 .font(T.body)
                 .foregroundStyle(P.ink)
                 .focused($askFocused)
                 .onSubmit { state.ask(state.draft) }
+            let ready = !state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            Button { state.ask(state.draft) } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 13, weight: .bold))
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(ready ? Color.black : P.ink3)
+                    .background(Circle().fill(ready ? Color.butterflyAction : P.hairline))
+            }
+            .buttonStyle(.plain).disabled(!ready)
+            .accessibilityLabel("Run request")
+            .help("Run request (Return)")
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)
-        .frame(height: 44)
+        .frame(height: 48)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.field).fill(P.surfaceSunken))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).stroke(askFocused ? P.canopy.opacity(0.6) : P.hairline, lineWidth: askFocused ? 1.5 : 0.5))
     }
@@ -228,12 +259,16 @@ struct PopoverView: View {
     /// shortcut that already existed), plus the instant commands.
     var talkHint: some View {
         HStack(spacing: 6) {
-            Text(state.handsFreeEnabled ? "Press" : "Hold").font(T.caption).foregroundStyle(P.ink2)
-            Keycap(text: state.companion.talk.display)
-            Text(state.handsFreeEnabled ? "to talk · Esc stops" : "to talk from any app").font(T.caption).foregroundStyle(P.ink2)
-            Spacer(minLength: 4)
-            Text(state.handsFreeEnabled ? "Hey Butterfly" : "Try “scroll down”").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
-                .help("Instant commands need no model: " + Butterfly.instantExamples.joined(separator: ", "))
+            Keycap(text: state.companion.talk.display, lit: state.conversationActive || state.listening)
+            Text(state.handsFreeEnabled ? "Tap to toggle mic" : "Hold to talk").font(T.caption).foregroundStyle(P.ink2)
+            Spacer(minLength: 2)
+            if state.conversationActive {
+                Text("Esc stops").font(T.caption).foregroundStyle(P.ink)
+            } else {
+                Text(state.handsFreeEnabled ? "“Hey Butterfly”" : "From any app")
+                    .font(T.caption).foregroundStyle(P.ink2)
+                    .help("Instant commands need no model: " + Butterfly.instantExamples.joined(separator: ", "))
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(state.talkInstruction): \(state.companion.talk.words), from any app")
@@ -269,11 +304,15 @@ struct PopoverView: View {
     /// Live: always-on voice + screen session (README: Live mode).
     var liveToggle: some View {
         HStack(spacing: 8) {
-            Circle().fill(state.conversationActive ? P.canopy : P.ink3).frame(width: 6, height: 6)
+            Image(systemName: state.conversationActive ? "waveform" : "mic.slash")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(state.conversationActive ? P.landed : P.ink2)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(state.conversationActive ? P.landed.opacity(0.14) : P.surfaceSunken))
             VStack(alignment: .leading, spacing: 1) {
-                Text(state.handsFreeEnabled ? "Hands-free local" : "Live").font(T.label).foregroundStyle(P.ink)
-                Text(state.handsFreeEnabled ? (state.handsFreeActive ? state.handsFreeStage.rawValue + " · Esc stops" : "Press the talk shortcut once to start") : (state.live ? (state.liveDetail ?? "Listening and watching") : "Talk while it watches and acts"))
-                    .font(T.caption).foregroundStyle(P.ink2).lineLimit(1)
+                Text(state.handsFreeEnabled ? "Hands-free voice" : "Live voice").font(T.label).foregroundStyle(P.ink)
+                Text(state.handsFreeEnabled ? (state.handsFreeActive ? state.handsFreeStage.rawValue : "Mic off · Tap the shortcut to start") : (state.live ? (state.liveDetail ?? "Listening and watching") : "Continuous audio with a Live provider"))
+                    .font(T.caption).foregroundStyle(P.ink2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Toggle("", isOn: Binding(get: { state.conversationActive }, set: { state.setLive($0) }))
@@ -323,22 +362,18 @@ struct PopoverView: View {
                 SectionHeader(text: "Now")
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text(t.title).font(T.headline).foregroundStyle(P.ink).lineLimit(1)
+                        Text(t.title).font(T.headline).foregroundStyle(P.ink).lineLimit(2).help(t.title)
                         Spacer()
                         Text(elapsed(t.duration)).font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
-                        Button { state.stop() } label: {
-                            HStack(spacing: 4) {
-                                RoundedRectangle(cornerRadius: 1.5).fill(P.cutaway).frame(width: 7, height: 7)
-                                Text("Stop").font(T.label).foregroundStyle(P.ink)
-                            }
-                            .padding(.horizontal, 7).frame(height: 22)
-                            .background(Capsule().fill(P.surface))
-                            .overlay(Capsule().stroke(P.hairlineStrong, lineWidth: 0.5))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Stop task")
                     }
                     .padding(.bottom, 8)
+                    if t.steps.isEmpty {
+                        HStack(spacing: 7) {
+                            ProgressView().controlSize(.small)
+                            Text(statusText.0 == "Ready" ? "Preparing task…" : statusText.0)
+                                .font(T.callout).foregroundStyle(P.ink2)
+                        }
+                    }
                     ZStack(alignment: .topLeading) {
                         Rectangle().fill(P.hairlineStrong).frame(width: 1).padding(.leading, 7.5).padding(.vertical, 8)
                         VStack(alignment: .leading, spacing: 0) {
@@ -375,9 +410,17 @@ struct PopoverView: View {
 
     var recent: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionHeader(text: "Recent", trailing: AnyView(Button("See all", action: openHistory).buttonStyle(LinkButton())))
-            if state.recent.isEmpty {
-                Text("Nothing yet. Ask for something above.").font(T.callout).foregroundStyle(P.ink2).frame(height: 26)
+            if !state.recent.isEmpty {
+                SectionHeader(text: "Recent", trailing: AnyView(Button("See all", action: openHistory).buttonStyle(LinkButton())))
+            } else if state.draft.isEmpty && state.current == nil {
+                SectionHeader(text: "Try a request")
+                HStack(spacing: 8) {
+                    ForEach(["Open Calculator", "Check my computer"], id: \.self) { phrase in
+                        Button(phrase) { state.draft = phrase; askFocused = true }
+                            .font(T.callout).buttonStyle(.bordered).controlSize(.small)
+                            .help("Fill the request box. Press Return to run.")
+                    }
+                }
             }
             ForEach(state.recent) { t in
                 HStack(spacing: 8) {
@@ -395,8 +438,13 @@ struct PopoverView: View {
 
     var footer: some View {
         HStack(spacing: 14) {
+            Button(action: openSettings) {
+                Label(state.plannerCaption, systemImage: "cpu")
+                    .font(T.caption).foregroundStyle(P.ink2).lineLimit(1).truncationMode(.middle)
+            }
+            .buttonStyle(.plain)
+            .help(state.plannerCaption + " · Open settings")
             Button("History", action: openHistory).buttonStyle(LinkButton())
-            Button("Settings", action: openSettings).buttonStyle(LinkButton())
             Spacer()
             Button("Quit") { NSApp.terminate(nil) }.buttonStyle(LinkButton())
         }

@@ -602,6 +602,17 @@ final class AppState: ObservableObject {
     /// Mac). A brain the app did not start can use other companies than the
     /// settings say, so the disclosure names these too (public #1250).
     @Published var brainReportsSpecs: [String] = []
+    @Published var reportedPlanner: String?
+
+    /// Never infer the planner from the safety checker or speech recognizer.
+    var plannerCaption: String {
+        if live { return "Live · " + liveProvider }
+        if status == .connected {
+            guard let name = reportedPlanner, !name.isEmpty else { return "Model not reported" }
+            return name.replacingOccurrences(of: "chatgpt:", with: "Codex · ", options: .anchored)
+        }
+        return "Selected · " + (model.isEmpty ? provider : model)
+    }
 
     /// True only when the connected brain reported that the voice stays on
     /// this Mac: what the disclosure says, and what drops the Live model's
@@ -789,6 +800,7 @@ final class AppState: ObservableObject {
         session?.close()
         session = nil
         brainReportsVoiceLocal = nil  // the next brain says for itself
+        reportedPlanner = nil
         brainReportsSpecs = []
         brainReportsDecider = nil
         // Nothing is captured or sent before the user accepted the disclosure.
@@ -994,6 +1006,7 @@ final class AppState: ObservableObject {
             guard let self, let s, self.session === s else { return }
             self.status = .connected
             self.brainSession = created.session
+            self.reportedPlanner = created.provider
             self.brainReportsVoiceLocal = created.voice_local
             self.canCancelPhrase = created.audio_cancel == true && created.voice_local == true
             self.brainReportsDecider = created.decider

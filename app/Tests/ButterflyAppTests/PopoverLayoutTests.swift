@@ -67,3 +67,20 @@ import Testing
     state.tasks = []
     #expect(try await settle(overflow: false) == idle)
 }
+
+@MainActor
+@Test func plannerLabelDistinguishesReportedModelFromSelectionAndSafetyChecker() throws {
+    let suite = "ai.butterfly.planner-label-tests"
+    let store = try #require(UserDefaults(suiteName: suite))
+    store.removePersistentDomain(forName: suite)
+    defer { store.removePersistentDomain(forName: suite) }
+    let state = AppState(store: store)
+    state.status = .off
+    state.model = "sample"
+    #expect(state.plannerCaption == "Selected · sample")
+    state.status = .connected
+    state.brainReportsSpecs = ["other:checker"]
+    #expect(state.plannerCaption == "Model not reported")
+    state.reportedPlanner = "chatgpt:gpt-6.1-sol"
+    #expect(state.plannerCaption == "Codex · gpt-6.1-sol")
+}

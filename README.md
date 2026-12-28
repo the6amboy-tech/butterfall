@@ -16,15 +16,19 @@ Butterfly is an open-source alternative to OpenAI Skydive for Mac, Windows and L
 
 ## Download Butterfly
 
-[Release notes](https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.5) · [SHA-256 checksums](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.5/SHA256SUMS) · [Source ZIP](https://github.com/the6amboy-tech/butterfly/archive/refs/tags/v0.3.5.zip)
+[Release notes](https://github.com/the6amboy-tech/butterfly/releases/tag/v0.3.6) · [SHA-256 checksums](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.6/SHA256SUMS) · [Source ZIP](https://github.com/the6amboy-tech/butterfly/archive/refs/tags/v0.3.6.zip)
 
-| Platform | Download 0.3.5 | What you get |
+| Platform | Download 0.3.6 | What you get |
 | --- | --- | --- |
-| macOS 14+ · Apple silicon | [Download DMG](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.5/Butterfly-macOS.dmg) | Menu bar app, local voice, visible Drive cursor and [OpenSky commands](docs/opensky.md) |
-| Windows · x64 | [Download MSI](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.5/Butterfly-windows-x64.msi) | Preview with Dry-run launcher and app-scoped Background mode in the CLI |
-| Linux · x86-64 | [Download AppImage](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.5/Butterfly-linux-x86_64.AppImage) | [Native command-line client](clients/README.md) preview |
+| macOS 14+ · Apple silicon | [Download DMG](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.6/Butterfly-macOS.dmg) | Menu bar app, local voice, visible Drive cursor and [OpenSky commands](docs/opensky.md) |
+| Windows · x64 | [Download MSI](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.6/Butterfly-windows-x64.msi) | Native Dry-run window and app-scoped Background mode in the CLI |
+| Linux · x86-64 | [Download AppImage](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.6/Butterfly-linux-x86_64.AppImage) | [Native command-line client](clients/README.md) preview |
 
-The Mac build is ad hoc signed and lacks Apple notarization. If macOS blocks it, follow the [source build guide](docs/mac-setup.md). Check the [release notes](docs/release-notes/v0.3.5.md) for known limits and the dependency advisory.
+The Mac build is ad hoc signed and lacks Apple notarization. If macOS blocks it, follow the [source build guide](docs/mac-setup.md). Check the [release notes](docs/release-notes/v0.3.6.md) for known limits and the dependency advisory.
+
+### Preview a task on Windows
+
+Open **Butterfly** from Start. Type a request or choose **Try an example**. To limit screenshots to one app, enter its executable name, such as `notepad`, before choosing **Plan task**. A blank field shares display 1. Review the recipients before accepting. The window shows the model, elapsed time and proposed steps. **Stop** or two presses of **Esc** end a running preview. The console and [CLI options](clients/windows/README.md) are still available.
 
 ### Try hands-free voice on Mac
 

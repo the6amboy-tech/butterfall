@@ -25,6 +25,8 @@ pub mod brain;
 pub mod frame;
 pub mod hooks;
 pub mod keys;
+#[cfg(windows)]
+mod panel;
 pub mod uia;
 pub mod winlist;
 
@@ -61,6 +63,10 @@ pub fn disclosure(a: &Args) -> String {
 /// Windows backends (Windows only).
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(windows)]
+    if args == ["--panel"] || args == ["--panel-check"] {
+        return runner::exit_code(panel::run(args[0] == "--panel-check").map_err(|e| e.to_string()));
+    }
     let a = match runner::parse_args(&args) {
         Ok(a) => a,
         Err(e) => {

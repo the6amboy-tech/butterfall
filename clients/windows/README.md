@@ -186,9 +186,14 @@ and `butterfly-windows` both work by name in a new terminal (public #1105).
   `butterfly-brain.cmd`, unless a brain already answers. It waits up to a
   minute for the connection check to pass (`butterfly-windows --fake` with no
   task: fake backends, so the check installs no input hooks and captures no
-  screen), then asks for tasks and runs each one with `butterfly-windows` in
-  dry-run. `cmd.exe` runs both launchers, so no new program ships for them;
-  the build writes them with CRLF line ends. Apps and features lists Butterfly
+  screen), then opens the native Dry-run task window in `butterfly-windows`.
+  Choose **Try an example** to fill the request field. Enter a process name
+  in **Share one app only** for private capture, or leave it blank to share
+  display 1. **Plan task** starts the preview after the usual sharing check.
+  **Stop** cancels the current preview. Set `BUTTERFLY_CONSOLE=1` to use
+  the original terminal prompt. The MSI check exercises the installed
+  window through `--panel-check` without opening a desktop session.
+  Both launchers keep CRLF line endings. Apps and features lists Butterfly
   with links to the project and its issues, and removes it.
 - **Package check.** Before installing anything, the `msi` CI job and the
   release job run `scripts/ci/check_msi.py tables` on the built MSI. It reads

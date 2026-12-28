@@ -657,22 +657,34 @@ class CodexClient:
             self._reader.cancel()
 
 
-# One app-server per command line, on the event loop that started it.
+# Only share a running, verified server within one launch configuration,
+# work directory and event loop. A managed launch discovers the CLI flags
+# only after winning the startup lock. A restart always performs fresh checks.
 _CLIENTS: dict[tuple[str, ...], CodexClient] = {}
 _LOCKS: dict[tuple[str, ...], tuple[asyncio.AbstractEventLoop, asyncio.Lock]] = {}
 
 
 async def shared_client(
-    argv: list[str], cwd: str | None, transport_factory: Callable[[list[str], str | None], Transport] | None = None
+    argv: list[str] | None,
+    cwd: str | None,
+    transport_factory: Callable[[list[str], str | None], Transport] | None = None,
+    *,
+    codex_bin: str | None = None,
 ) -> CodexClient:
     loop = asyncio.get_running_loop()
-    key = tuple(argv)
+    if argv is None and not codex_bin:
+        raise ProviderError(ownership_issue() or INSTALL_HINT)
+    launch = ("managed", codex_bin or "") if argv is None else ("explicit", *argv)
+    key = (cwd or "", str(id(transport_factory)), *launch)
     if key not in _LOCKS or _LOCKS[key][0] is not loop:
         _LOCKS[key] = (loop, asyncio.Lock())
     async with _LOCKS[key][1]:
         client = _CLIENTS.get(key)
         if client is not None and not client.closed and client.loop is loop:
             return client
+        if argv is None:
+            assert codex_bin
+            argv = await asyncio.to_thread(launch_argv, codex_bin)
         if transport_factory is not None:
             transport = transport_factory(argv, cwd)
         else:
@@ -768,18 +780,10 @@ class ChatGPTProvider:
         self.single_batch = single_batch
         self.timing = StreamTiming()
 
-    def _launch(self) -> list[str]:
-        if self._argv is None:
-            if not self.codex_bin:
-                raise ProviderError(ownership_issue() or INSTALL_HINT)
-            self._argv = launch_argv(self.codex_bin)
-        return self._argv
-
     async def _client(self) -> CodexClient:
-        argv = await asyncio.to_thread(self._launch) if self._argv is None else self._argv
         if self.workdir:
             Path(self.workdir).mkdir(mode=0o700, parents=True, exist_ok=True)
-        client = await shared_client(argv, self.workdir, self._factory)
+        client = await shared_client(self._argv, self.workdir, self._factory, codex_bin=self.codex_bin)
         if not client.account:
             raise ProviderError(f"the Codex CLI is not signed in. {SIGN_IN_HINT}")
         return client

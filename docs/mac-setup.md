@@ -1,6 +1,6 @@
 # Run Butterfly on your Mac
 
-Butterfly targets Apple silicon Macs (M1 or newer) running macOS 14 or later. Intel Macs are not supported by this distribution. The [Mac download](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.5/Butterfly-macOS.dmg) is ad hoc signed and lacks Apple notarization. If macOS blocks it, the steps below build from source.
+Butterfly targets Apple silicon Macs (M1 or newer) running macOS 14 or later. Intel Macs are not supported by this distribution. The [Mac download](https://github.com/the6amboy-tech/butterfly/releases/download/v0.3.6/Butterfly-macOS.dmg) is ad hoc signed and lacks Apple notarization. If macOS blocks it, the steps below build from source.
 
 ## 1. Install the prerequisites
 

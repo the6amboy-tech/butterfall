@@ -17,7 +17,7 @@
   Both msiexec logs are written next to the MSI.
 
 .EXAMPLE
-  pwsh clients/windows/packaging/check-msi.ps1 -Msi clients/windows/packaging/out/Butterfly-0.3.5-x64.msi
+  pwsh clients/windows/packaging/check-msi.ps1 -Msi clients/windows/packaging/out/Butterfly-0.3.6-x64.msi
 #>
 param(
   [Parameter(Mandatory = $true)] [string] $Msi,
@@ -114,6 +114,11 @@ Write-Host "Start menu: Butterfly -> $($Link.TargetPath)"
 $Python = Join-Path $InstallDir "brain\python\python.exe"
 & $Python -I -B -c "import butterfly.cli, pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities; print('installed brain imports')"
 if ($LASTEXITCODE -ne 0) { throw "the installed brain does not import" }
+
+# Create the actual native controls and exercise the example and status path.
+# A hidden fixture only. No session, capture, hooks or model request.
+& (Join-Path $InstallDir "bin\butterfly-windows.exe") --panel-check
+if ($LASTEXITCODE -ne 0) { throw "Butterfly task window self-check failed" }
 
 Write-Host "uninstall"
 Invoke-Msiexec @("/x", "`"$Msi`"", "/qn", "/norestart", "/l*v", "`"$(Join-Path $Logs 'uninstall.log')`"")

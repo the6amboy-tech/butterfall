@@ -43,3 +43,18 @@ def test_summary_fetches_only_unfinished_tasks_in_id_order(tmp_path):
         fetched.clear()
         assert store.summary() == "none"
         assert not fetched
+
+
+def test_planner_summary_bounds_only_the_queue_and_preserves_the_original():
+    with closing(TaskStore()) as store:
+        assert store.planner_summary() == "none"
+        active = store.add("Current request " * 180)
+        store.add("A very old task")
+        for i in range(100):
+            store.add(f"Queued task {i} " + "w" * 200)
+        store.add("Do not truncate this " + "y" * 1300)
+        text = store.planner_summary()
+        assert active.title in text and "Queued task 99 " in text
+        assert len(text) < len(active.title) + 1400
+        assert "Do not truncate" not in text and "A very old" not in text and "omitted" in text
+        assert "A very old task" in store.summary() and "Do not truncate" in store.summary()

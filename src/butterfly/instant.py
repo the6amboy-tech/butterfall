@@ -187,6 +187,35 @@ def _quoted(s: str) -> str | None:
     return None
 
 
+def browser_navigation(text: str, platform: str | None) -> Intent | None:
+    """Whole phrases only. Callers verify browser scope, except in PC dry-run."""
+    phrase = " ".join(text.lower().split())
+    mac = resolve_platform(platform) == "macos"
+    primary = "cmd" if mac else "control"
+    if re.fullmatch(r"(?:focus|select|go to|highlight) (?:the )?(?:address|url|location) bar", phrase):
+        return Intent("press", keys=(primary, "l"))
+    if phrase in ("reset zoom", "reset the zoom", "actual size", "reset page zoom"):
+        return Intent("press", keys=(primary, "0"))
+    if m := re.fullmatch(
+        r"(?:go|jump|scroll) (?:all the way )?to (?:the )?(top|bottom)(?: of (?:the|this) page)?", phrase
+    ):
+        top = m[1] == "top"
+        arrow = ("up" if top else "down") if mac else ("home" if top else "end")
+        return Intent("press", keys=(primary, arrow))
+    if m := re.fullmatch(
+        r"(?:(?:go|jump|switch) to )?(?:the )?(?:browser )?tab (one|two|three|four|five|six|seven|eight|[1-8])", phrase
+    ):
+        numbers = "one two three four five six seven eight".split()
+        return Intent("press", keys=(primary, m[1] if m[1].isdigit() else str(numbers.index(m[1]) + 1)))
+    if m := re.fullmatch(
+        r"(?:go|jump|switch) to (?:the )?(first|second|third|fourth|fifth|sixth|seventh|eighth|last) (?:browser )?tab",
+        phrase,
+    ):
+        names = "first second third fourth fifth sixth seventh eighth last".split()
+        return Intent("press", keys=(primary, str(names.index(m[1]) + 1)))
+    return None
+
+
 def match(
     text: str,
     *,
@@ -275,17 +304,9 @@ def match(
 
     # Single browser navigation commands only. No text entry, submission
     # or close shortcuts. Leave compound and quoted requests for the planner.
-    if is_browser(app) and resolve_platform(platform) == "macos":
-        phrase = " ".join(low.split())
-        if phrase in ("focus the address bar", "select the address bar", "go to the address bar"):
-            return Intent("press", keys=("cmd", "l"))
-        if phrase in ("reset zoom", "reset the zoom", "actual size"):
-            return Intent("press", keys=("cmd", "0"))
-        if m := re.fullmatch(r"(?:go|scroll) to (?:the )?(top|bottom)(?: of (?:the|this) page)?", phrase):
-            return Intent("press", keys=("cmd", "up" if m[1] == "top" else "down"))
-        if m := re.fullmatch(r"(?:go to |switch to )?tab (one|two|three|four|five|six|seven|eight|[1-8])", phrase):
-            numbers = "one two three four five six seven eight".split()
-            return Intent("press", keys=("cmd", m[1] if m[1].isdigit() else str(numbers.index(m[1]) + 1)))
+    if is_browser(app) and resolve_platform(platform) in ("macos", "windows"):
+        if intent := browser_navigation(low, platform):
+            return intent
 
     # Quoted words are text to act on, never a shortcut ("search 'undo'").
     if not any(q in s for q in "\"'“”‘«»"):

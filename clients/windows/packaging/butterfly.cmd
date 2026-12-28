@@ -98,6 +98,14 @@ echo Butterfly is ready. Esc twice stops a task.
 echo The brain keeps running in its own window; close that window to stop it.
 echo.
 
+rem Use the installed task window when present. The console remains available
+rem for troubleshooting and for older installations without the app icon.
+if defined BUTTERFLY_CONSOLE goto ask
+if not exist "%HERE%Butterfly.ico" goto ask
+"%CLIENT%" --panel
+if not errorlevel 1 exit /b 0
+echo The task window did not open. Continuing in this console.
+
 :ask
 set "TASK="
 set /p "TASK=What should Butterfly do? "

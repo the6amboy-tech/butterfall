@@ -159,3 +159,27 @@ class TaskStore:
     def summary(self) -> str:
         rows = self.db.execute("SELECT id, title, status FROM tasks WHERE status!='done' ORDER BY id")
         return "\n".join(f"#{task_id} [{status}] {title}" for task_id, title, status in rows) or "none"
+
+    def planner_summary(self) -> str:
+        """Keep the active task and a bounded view of pending titles in the model request.
+        The complete queue, notes and user-visible history remain unchanged.
+        Never present a partial instruction as a whole task.
+        """
+        rows = self.db.execute(
+            "SELECT id, title, status FROM tasks WHERE status!='done' ORDER BY status='active' DESC, id DESC LIMIT 10"
+        )
+        kept = []
+        budget = 1200
+        omitted = False
+        for task_id, title, status in rows:
+            line = f"#{task_id} [{status}] {title}"
+            if status == "queued":
+                if len(kept) >= 8 or len(line) + 1 > budget:
+                    omitted = True
+                    continue
+                budget -= len(line) + 1
+            kept.append((task_id, line))
+        lines = [line for _, line in sorted(kept)]
+        if omitted:
+            lines.append("(Older or long queued tasks omitted. Work only on the current request.)")
+        return "\n".join(lines) or "none"

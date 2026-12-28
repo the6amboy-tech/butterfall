@@ -29,7 +29,23 @@ enum Shots {
         let state = sample()
         let w: NSWindow
         switch name {
-        case "popover", "popover-demo":
+        case "popover", "popover-demo", "popover-voice":
+            if name != "popover-demo" {
+                state.provider = ChatGPTPlan.providerName
+                state.model = "gpt-6.1-sol"
+                state.chatgptSignIn = .chatgpt
+                state.reportedPlanner = state.providerSpec
+                state.brainReportsSpecs = [state.providerSpec]
+                state.brainReportsVoiceLocal = true
+            }
+            if name == "popover-voice" {
+                state.handsFreeEnabled = true
+                state.driveConsent = true
+                state.mode = .drive
+                state.draft = "Calculate seven times eight"
+                state.tasks = []
+                state.label = .idle
+            }
             if name == "popover-demo" {  // the Demo model with a Codex CLI signed in
                 state.provider = "Demo"
                 state.model = "demo"
@@ -63,6 +79,15 @@ enum Shots {
         w.orderFrontRegardless()
         keep.append(w)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            // Render just the sample view. No screen capture or desktop permission.
+            if let i = argv.firstIndex(of: "--render-file"), i + 1 < argv.count,
+               let view = w.contentView, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                guard let png = bitmap.representation(using: .png, properties: [:]) else { exit(2) }
+                do { try png.write(to: URL(fileURLWithPath: argv[i+1]), options: .withoutOverwriting) }
+                catch { exit(2) }
+                exit(0)
+            }
             let mainH = CGDisplayBounds(CGMainDisplayID()).height
             let f = w.frame
             let s = String(format: "%.0f,%.0f,%.0f,%.0f", f.minX, mainH - f.maxY, f.width, f.height)

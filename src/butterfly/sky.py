@@ -247,6 +247,8 @@ def preview_shortcut(text):
     if not isinstance(text, str) or len(text) > 500 or not text.isprintable():
         return None
     phrase = clean(text)
+    if nav := instant.browser_navigation(phrase, "windows"):
+        return nav
     if combo := DATA["pcKeys"].get(phrase):
         return chord(combo)
     if m := re.fullmatch(r"(?:go to |switch to )?tab ([1-9])", phrase):

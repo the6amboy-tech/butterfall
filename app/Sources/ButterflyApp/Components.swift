@@ -123,16 +123,20 @@ struct SectionHeader: View {
     }
 }
 
+extension Color {
+    static let butterflyAction = Color(red: 1, green: 0.85, blue: 0.23)
+}
+
 struct PrimaryButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.black)
             .padding(.horizontal, 12)
             .frame(height: 28)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.button)
-                .fill(LinearGradient(colors: [P.canopyHi, configuration.isPressed ? P.canopyDeep : P.canopy], startPoint: .top, endPoint: .bottom)))
-            .shadow(color: P.canopy.opacity(0.35), radius: 4, y: 2)
+                .fill(Color.butterflyAction).brightness(configuration.isPressed ? -0.09 : 0))
+            .shadow(color: P.canopy.opacity(0.15), radius: 4, y: 2)
     }
 }
 

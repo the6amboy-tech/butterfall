@@ -913,3 +913,32 @@ def test_single_batch_returns_before_closing_text_and_interrupts_only_that_turn(
     assert chunks == ["press cmd+t\n", "press cmd+l\n"]
     assert [m["params"] for m in t.sent if m.get("method") == "turn/interrupt"] == [{"threadId": "T", "turnId": "U"}]
     assert next(m for m in t.sent if m.get("id") == 7)["result"]["success"]
+
+
+def test_warm_and_fresh_providers_share_only_a_running_verified_server(codex, monkeypatch):
+    launches = []
+    original = chatgpt.launch_argv
+
+    def discover(path):
+        launches.append(path)
+        return original(path)
+
+    monkeypatch.setattr(chatgpt, "launch_argv", discover)
+
+    async def run():
+        try:
+            first, second = provider_for(codex), provider_for(codex)
+            await asyncio.gather(first.warm(), second.warm())
+            one = await first._client()
+            assert one is await provider_for(codex)._client()
+            assert launches == [codex.exe]
+            isolated = provider_for(codex, workdir=str(codex.home / "other"))
+            assert one is not await isolated._client()
+            assert len(launches) == 2
+            await one.close()
+            assert one is not await second._client()
+            assert len(launches) == 3
+        finally:
+            await chatgpt.close_all()
+
+    asyncio.run(run())

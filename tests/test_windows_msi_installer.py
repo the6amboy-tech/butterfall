@@ -200,6 +200,8 @@ def test_butterfly_brain_cmd_works_by_name_from_path():
 
 def test_the_launcher_starts_the_brain_once_and_runs_tasks_in_dry_run():
     assert START.isascii()
+    assert START.index(":ready") < START.index('"%CLIENT%" --panel') < START.index(":ask")
+    assert "--panel-check" in CHECK
     lines = [ln.strip() for ln in START.splitlines() if not ln.strip().lower().startswith(("rem", "echo"))]
     body = "\n".join(lines)
     # Start the brain only when no brain answers the connection check. The

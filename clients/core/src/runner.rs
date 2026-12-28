@@ -202,8 +202,21 @@ pub fn run_with_output(
     client_name: &str,
     a: &Args,
     backends: Backends,
+    hooks: RunHooks,
+    output: impl FnMut(String),
+) -> Result<(), String> {
+    run_observed(client_name, a, backends, hooks, output, |_| true)
+}
+
+/// Native task windows receive decoded events without parsing console text.
+/// Returning false drops this session, including during initial setup.
+pub fn run_observed(
+    client_name: &str,
+    a: &Args,
+    backends: Backends,
     mut hooks: RunHooks,
     mut output: impl FnMut(String),
+    mut observe: impl FnMut(Option<&BrainEvent>) -> bool,
 ) -> Result<(), String> {
     // Don't submit a task the client would abandon at once.
     if a.text.is_some() && a.seconds == 0 {
@@ -252,12 +265,18 @@ pub fn run_with_output(
         output(NO_SCREEN_SENT.into());
         return Ok(());
     };
+    if !observe(Some(&BrainEvent::SessionCreated(created.clone()))) {
+        return Err("Cancelled".into());
+    }
     // Real runs: the user accepts the recipients before the first frame.
     if let Some(gate) = &mut hooks.consent {
         // A brain on another machine receives the screen itself.
         let mut recipients = disclosure::recipients(&created, &disclosure::env_base_url);
         recipients.extend(disclosure::brain_recipient(&a.brain));
         gate.check(&recipients, &mut output)?;
+    }
+    if !observe(None) {
+        return Err("Cancelled".into());
     }
     let sent = c.capture_once()?;
     for line in log_lines("capture", c.log.drain(..)) {
@@ -268,9 +287,12 @@ pub fn run_with_output(
         // no trace: the run exited 0 with nothing on screen (#793).
         output("first capture sent no frame".into());
     }
+    if !observe(None) {
+        return Err("Cancelled".into());
+    }
     c.send_text(text)?;
     let start = Instant::now();
-    let outcome = wait_for_task(&mut c, Duration::from_secs(a.seconds), || start.elapsed());
+    let outcome = wait_for_task(&mut c, Duration::from_secs(a.seconds), || start.elapsed(), &mut observe);
     // Exit: let go of anything the agent still holds (the Drop does it too,
     // for error paths; this one reports what was released).
     let released = c.release_input();
@@ -330,6 +352,7 @@ fn wait_for_task<T: Transport>(
     c: &mut Client<T>,
     budget: Duration,
     mut elapsed: impl FnMut() -> Duration,
+    observe: &mut dyn FnMut(Option<&BrainEvent>) -> bool,
 ) -> Result<(), String> {
     let mut last_frame = Duration::ZERO;
     loop {
@@ -344,6 +367,9 @@ fn wait_for_task<T: Transport>(
         let event = c.pump(remaining.min(Duration::from_millis(100)))?;
         if c.stopped() {
             return Ok(()); // Esc twice while a batch ran
+        }
+        if !observe(event.as_ref()) {
+            return Err("Cancelled".into());
         }
         match event {
             Some(BrainEvent::TaskUpdated(t)) => match t.state.as_str() {
@@ -617,6 +643,37 @@ mod tests {
     }
 
     #[test]
+    fn stopping_the_preview_before_capture_never_sends_a_screen_or_task() {
+        for before_consent in [true, false] {
+            let (url, brain) = stub_brain(anthropic_brain());
+            let a = parse_args(&s(&["--brain", &url, "--text", "preview"])).unwrap();
+            let path = consent_file("preview-stop");
+            let (hooks, asked) = real_hooks(&path, &[Some("yes")]);
+            let mut model_seen = false;
+            let result = run_observed(
+                "test",
+                &a,
+                fakes::backends(None).0,
+                hooks,
+                |_| {},
+                |event| {
+                    if let Some(BrainEvent::SessionCreated(_)) = event {
+                        model_seen = true;
+                        return !before_consent;
+                    }
+                    false
+                },
+            );
+            assert_eq!(result.unwrap_err(), "Cancelled");
+            assert!(model_seen);
+            assert_eq!(asked.borrow().is_empty(), before_consent);
+            let got = brain.join().unwrap();
+            assert_eq!(got.frames, 0);
+            assert_eq!(got.kinds, [crate::protocol::ev::SESSION_CREATE]);
+        }
+    }
+
+    #[test]
     fn a_real_run_names_the_recipients_and_waits_for_a_yes_before_the_first_frame() {
         let path = consent_file("ask");
         let args = |url: &str| parse_args(&s(&["--brain", url, "--text", "hi", "--seconds", "5"])).unwrap();
@@ -703,7 +760,7 @@ mod tests {
             // loop waits out the whole budget and says "timed out".
             let budget = Duration::from_secs(30);
             let mut clock = [0, 0, 0, 0].into_iter().map(Duration::from_secs);
-            let outcome = wait_for_task(&mut c, budget, || clock.next().unwrap_or(budget));
+            let outcome = wait_for_task(&mut c, budget, || clock.next().unwrap_or(budget), &mut |_| true);
             assert_eq!(outcome, Err(message.to_string()), "{client} {code}");
         }
     }
@@ -739,7 +796,7 @@ mod tests {
             // The first read reaches the one-second refresh boundary.
             let budget = Duration::from_secs(seconds);
             let mut clock = [0, 1, 1, 1].into_iter().map(Duration::from_secs);
-            let outcome = wait_for_task(&mut c, budget, || clock.next().unwrap_or(budget));
+            let outcome = wait_for_task(&mut c, budget, || clock.next().unwrap_or(budget), &mut |_| true);
             assert_eq!(outcome, expected);
             assert_eq!(*h.grabs.borrow(), frames);
             assert_eq!(h.ax_reads.borrow().len(), frames as usize);
