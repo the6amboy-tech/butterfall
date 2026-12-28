@@ -713,7 +713,7 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum Butterfly {
-    public static let version = "0.3.4"
+    public static let version = "0.3.5"
     public static let clientName = "Butterfly.app/0.3"
     /// Value put in kCGEventSourceUserData on every event Butterfly posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.

@@ -1806,6 +1806,7 @@ class Brain:
             platform=self.cfg.platform,
             language=self.cfg.language,
             app_client=self.cfg.app_client,
+            visible_drive=not (self.cfg.dry_run or self.cfg.guide or self.cfg.background or self.cfg.private_drive),
             draw=self.cfg.draw,
             draw_visible=self.cfg.draw_visible,
         )

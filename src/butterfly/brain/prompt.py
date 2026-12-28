@@ -130,6 +130,12 @@ SYSTEM_PROMPT = _platform_prompt()
 _MAC_SPOTLIGHT_LINE = """- Prefer keyboard shortcuts: cmd+space opens Spotlight, cmd+l focuses a browser address bar, cmd+t opens a new tab, cmd+tab switches apps."""
 _MAC_OPEN_LINES = """- To open an app or a folder, or to switch to an app, write open "Name" (open "Safari", open "TextEdit", open "Downloads"). Never use Spotlight (cmd+space) or cmd+tab for that: system-wide shortcuts do not reach the app you are working in.
 - Prefer keyboard shortcuts inside an app: cmd+l focuses a browser address bar, cmd+t opens a new tab, cmd+n a new window or document."""
+_MAC_DRIVE_LINES = (
+    _MAC_OPEN_LINES.splitlines()[0]
+    + """
+- In Drive, prefer clicking clearly visible controls inside the window so the user can follow the pointer. Use the current screenshot, especially after switching apps. Click the requested button, tab or field once and verify the result.
+- Keep using open for apps and folders. Use keys for app menus, text, explicit shortcuts, or when a safe visible target is missing. Never invent coordinates or click simply to show movement."""
+)
 OPEN_COMMAND_LINE = (
     'open "https://example.com" or open "mailto:user@example.com" (draft only, never sends; encode spaces as %20)\n'
     'open "Name"               (open an app or folder, or switch to an app: open "Safari")\n'
@@ -259,6 +265,7 @@ def system_prompt(
     platform: str | None = None,
     language: str = "",
     app_client: bool = False,
+    visible_drive: bool = False,
     draw: bool = True,
     draw_visible: bool = False,
 ) -> str:
@@ -283,7 +290,7 @@ def system_prompt(
     platform = resolve_platform(platform)
     prompt = _guide_prompt(platform, draw) if guide else _platform_prompt(platform)
     if app_client and not guide and platform == "macos":
-        prompt = prompt.replace(_MAC_SPOTLIGHT_LINE, _MAC_OPEN_LINES).replace(
+        prompt = prompt.replace(_MAC_SPOTLIGHT_LINE, _MAC_DRIVE_LINES if visible_drive else _MAC_OPEN_LINES).replace(
             "wait MS ", OPEN_COMMAND_LINE + "wait MS ", 1
         )
     if not draw:

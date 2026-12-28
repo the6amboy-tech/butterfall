@@ -221,3 +221,14 @@ def test_calc_wire_stops_on_first_missed_key_and_checks_actual_result(blocked, p
             await until(ws, "task.updated", state="done")
 
     asyncio.run(run())
+
+
+def test_visible_drive_prefers_real_controls_only_in_mac_app():
+    from butterfly.brain.prompt import system_prompt
+
+    prompt = system_prompt(platform="macos", app_client=True, visible_drive=True)
+    assert "prefer clicking clearly visible" in prompt and "Prefer keyboard shortcuts inside an app" not in prompt
+    assert "never by clicking the menu bar" in prompt
+    for opts in (dict(app_client=False), dict(app_client=True, guide=True), dict(app_client=True, platform="windows")):
+        assert "prefer clicking clearly visible" not in system_prompt(visible_drive=True, **opts)
+    assert "Prefer keyboard shortcuts inside an app" in system_prompt(platform="macos", app_client=True)

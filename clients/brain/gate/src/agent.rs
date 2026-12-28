@@ -176,7 +176,7 @@ mod tests {
         "uvx butterfly run --live --yes-live --text hi",
         "uv tool run butterfly run --live --yes-live",
         "~/.local/bin/butterfly run --live --yes-live --text hi",
-        "but''terfall run --live --yes-live --text hi",
+        "but''terfly run --live --yes-live --text hi",
         "cd ~; butterfly run --live --yes-live --text hi",
         "true && butterfly run --live --no-confirm --text hi",
         "butterfly-client connect --mode drive --confirmations off",

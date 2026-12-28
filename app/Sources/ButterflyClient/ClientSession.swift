@@ -1386,10 +1386,15 @@ public final class ClientSession {
                 out = ExecOutcome(ok: false, error: "calculator_target_changed", via: "none")
             } else {
                 guard self.generation == ticket else { return }
-                out = backend.execute(command, mapping: mapping)
+                let result = backend.execute(command, mapping: mapping)
+                out = DrivePointer.follow(result, executor: backend, mapping: mapping,
+                                          valid: { self.generation == ticket })
             }
             DispatchQueue.main.async {
                 guard self.generation == ticket else { return }
+                if out.openedPID != nil, let p = out.cursor, self.config.flyToTargets {
+                    self.overlay?.model.fly(to: p)
+                }
                 self.finish(cmd, out)
             }
         }

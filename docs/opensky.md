@@ -33,6 +33,10 @@ Butterfly corrects common recognition mistakes in simple app requests, such as �
 
 If controls are missing, close any menus and dialogs. Custom interfaces may lack accessible names. Numbered navigation skips ambiguous names, disabled controls and password fields.
 
+## Follow the cursor
+
+In whole-screen Drive, the planner prefers visible buttons, tabs and fields. To watch it work, say “In Calculator, multiply seven by eight using the buttons.” When opening an app, Butterfly points to the top of its window if macOS confirms that the window is in front and the point is on the shared screen. Moving to a window does not click inside it. Keyboard and menu shortcuts, text entry and commands without a visible target can leave the pointer still.
+
 ## Keep talking during a task
 
 Give one complete goal at a time. For example, ask Butterfly to check boxes in a test PDF. While it works, say “Switch to Finder.” The new goal waits for the current task to finish. Only one task drives the pointer at a time. Wait until the pointer is free before giving a keyboard shortcut, workflow, or instruction tied to the current cursor or selection.

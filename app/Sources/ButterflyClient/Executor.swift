@@ -24,6 +24,8 @@ public struct ExecOutcome: Sendable {
     /// `point #N`: the element's frame now (global points), for the overlay.
     /// Local only, never sent.
     public var area: CGRect?
+    // Local process identity for a verified app open. Never serialized.
+    var openedPID: pid_t?
 
     public init(ok: Bool, error: String? = nil, via: String, postedAt: Double? = nil, observed: [String: String] = [:],
                 planned: [OSEvent] = [], cursor: CGPoint? = nil)
@@ -828,11 +830,15 @@ public final class Executor {
             }
         }
         var observed = ["open": kind]
+        var openedPID: pid_t?
         if mode == .drive, case .app(let path) = target, let pid = runningPID(path),
            let app = NSRunningApplication(processIdentifier: pid), app.bundleURL?.path == path {
             observed["opened_app"] = app.localizedName
+            openedPID = pid
         }
-        return ExecOutcome(ok: true, via: "workspace", postedAt: t, observed: observed)
+        var out = ExecOutcome(ok: true, via: "workspace", postedAt: t, observed: observed)
+        out.openedPID = openedPID
+        return out
     }
 
     // MARK: - copy X Y W H
